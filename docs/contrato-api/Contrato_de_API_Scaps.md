@@ -204,7 +204,7 @@ Catálogo. Devuelve **solo productos activos** en formato *card* (liviano, sin `
 - `imagen_principal` **siempre viene presente**: todo producto tiene al menos una imagen con una marcada como principal (la portada), garantizado desde su creación (relación 1..* del modelo de datos).
 - `page` arranca en `1`, con un máximo de `10000`; `limit` vale `20` por defecto, con un máximo de `50`. Una página más allá del final devuelve `data: []`, no `404`; sin resultados, `total_pages` es `0`.
 - `precio_min` y `precio_max` van con el formato de los montos, sin signo, con hasta dos decimales y hasta `99999999.99` (`5000` o `5000.50`). Si el mínimo supera al máximo, `400`.
-- `en_stock=false` equivale a omitirlo: no existe un filtro de "sin stock".
+- `en_stock=false` equivale a omitirlo: el catálogo no tiene un filtro de "sin stock". `stock_max` existe solo en `GET /admin/products`; acá devuelve `400`.
 - `q` no distingue mayúsculas de minúsculas.
 - Un parámetro que no está en la tabla, o uno con un valor inválido (un precio vacío incluido), devuelve `400`.
 
@@ -292,7 +292,11 @@ Sube una imagen y devuelve su URL, para usarla en `imagenes` (al crear el produc
 
 ### `GET /admin/products` · Admin
 
-Listado para el dashboard: **incluye inactivos**, con todos los campos. Mismos `query params` que el catálogo público más `activo` (`true` / `false` / omitido = todos). Response paginado de objetos **Producto (detalle)**.
+Listado para el dashboard: **incluye inactivos**, con todos los campos. Mismos `query params` que el catálogo público más `activo` (`true` / `false` / omitido = todos) y `stock_max` (ver notas). Response paginado de objetos **Producto (detalle)**.
+
+**Notas**
+- `stock_max` trae los productos con ese `stock` o menos: con `0`, los agotados; con `5`, también los que tienen pocas unidades. Es un entero de `0` a `1000000`; vacío o con otro valor, `400`.
+- Se combina con `en_stock`: `en_stock=true&stock_max=5` trae los que tienen de 1 a 5 unidades.
 
 ### `GET /admin/products/:id` · Admin
 
