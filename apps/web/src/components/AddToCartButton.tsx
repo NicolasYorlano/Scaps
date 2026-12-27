@@ -1,10 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import AlertIcon from './AlertIcon';
-import { useLoginRedirect } from '../hooks/useLoginRedirect';
 import { api, ApiError, sentence, toApiError } from '../lib/api';
 import { findCartItem, getAvailableToAdd } from '../lib/cart';
 import { cartSettled, useCartStatus, useCartStore } from '../stores/cart-store';
-import { useSessionStore } from '../stores/session-store';
 import type { ProductCard, ProductDetail } from '../types/product';
 
 // Lo que dura el aviso ("Agregado" o el motivo del fallo) antes de volver al texto de siempre.
@@ -57,8 +55,8 @@ function failure(error: unknown, name: string, noneLeft: boolean): Feedback {
   let reason = apiError?.message ?? 'Ocurrió un error inesperado.';
 
   if (apiError?.status === 401) {
-    label = 'Ingresá de nuevo';
-    reason = 'Tu sesión venció. Ingresá de nuevo para agregar al carrito.';
+    label = 'Volvé a intentar'; // sin sesión, se agrega como visitante
+    reason = 'Tu sesión venció. Volvé a intentar.';
   } else if (apiError?.status === 409 && noneLeft) {
     label = 'No hay más unidades';
   } else if (apiError?.status === 404) {
@@ -73,10 +71,8 @@ function failure(error: unknown, name: string, noneLeft: boolean): Feedback {
 
 /** Agregar al carrito desde la card del catálogo: suma una unidad por clic, sin salir de la grilla. */
 export default function AddToCartButton({ product, stock, soldOutId, onStockLearned }: Props) {
-  const sessionStatus = useSessionStore((s) => s.status);
   const cartStatus = useCartStatus();
   const cart = useCartStore((s) => s.cart);
-  const goToLogin = useLoginRedirect();
   const allInCartId = useId();
 
   const [adding, setAdding] = useState(false);
@@ -88,12 +84,11 @@ export default function AddToCartButton({ product, stock, soldOutId, onStockLear
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const isGuest = sessionStatus === 'anonymous';
   const soldOut = stock <= 0;
   // Con el carrito cargado se sabe cuántas hay adentro. Mientras carga, el botón se ve como
   // siempre y un clic lo espera (cartSettled). Si la carga falló, el botón sigue andando:
   // el backend valida el stock y su respuesta deja el carrito cargado.
-  const allInCart = !isGuest && cartStatus === 'ready' && !soldOut && getAvailableToAdd({ id: product.id, stock }, cart) <= 0;
+  const allInCart = cartStatus === 'ready' && !soldOut && getAvailableToAdd({ id: product.id, stock }, cart) <= 0;
   const unavailable = soldOut || allInCart;
   const locked = adding || feedback !== null;
 
@@ -117,13 +112,7 @@ export default function AddToCartButton({ product, stock, soldOutId, onStockLear
   }
 
   async function handleClick() {
-    if (addingRef.current || locked || soldOut) return;
-    // Sin sesión el botón se ve igual: manda al login y, después, vuelve al catálogo con los mismos filtros.
-    if (isGuest) {
-      goToLogin();
-      return;
-    }
-    if (allInCart) return;
+    if (addingRef.current || locked || unavailable) return;
 
     addingRef.current = true;
     setAdding(true);
@@ -131,11 +120,6 @@ export default function AddToCartButton({ product, stock, soldOutId, onStockLear
 
     try {
       await cartSettled();
-      // El token había vencido: como sin sesión, al login.
-      if (useSessionStore.getState().status === 'anonymous') {
-        goToLogin();
-        return;
-      }
       // Con el carrito ya cargado resultó que estaban todas: queda "En tu carrito", sin mandar nada.
       const loaded = useCartStore.getState();
       if (loaded.status === 'ready' && getAvailableToAdd({ id: product.id, stock }, loaded.cart) <= 0) return;

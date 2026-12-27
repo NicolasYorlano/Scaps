@@ -70,10 +70,10 @@ Confirmá que arrancaron bien:
 2. **Esperado**: mientras el request está en curso, el botón muestra "Ingresando…" o "Creando cuenta…" con un indicador de carga, y un segundo click o un Enter no mandan otro request.
 
 ### 3.7 Volver a la pantalla pedida
-1. Sin sesión, ir a `http://localhost:5173/carrito`.
-2. **Esperado**: redirige a `/login`.
+1. Sin sesión, agregar una gorra desde el catálogo, abrir el carrito y tocar "Finalizar compra".
+2. **Esperado**: redirige a `/login`, que avisa que el carrito queda guardado.
 3. Ingresar con una cuenta válida (o crear una desde "Crear cuenta").
-4. **Esperado**: vuelve a `/carrito`, no a la landing, y el botón Atrás no regresa al formulario.
+4. **Esperado**: va a `/pedido` con la gorra agregada, no a la landing, y el botón Atrás no regresa al formulario.
 
 ### 3.8 Sin conexión con el backend
 1. Cortar el backend (Ctrl+C en su terminal) y, en `/login` o `/registro`, enviar el formulario completo.

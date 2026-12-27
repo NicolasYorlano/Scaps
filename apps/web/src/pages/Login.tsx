@@ -6,6 +6,7 @@ import SubmitButton from '../components/SubmitButton';
 import TextField from '../components/TextField';
 import { api } from '../lib/api';
 import { emailError, focusField } from '../lib/forms';
+import { returnPath } from '../lib/login-redirect';
 import { useApiAction } from '../hooks/useApi';
 import { useSessionStore, type AuthResult } from '../stores/session-store';
 
@@ -15,6 +16,7 @@ const FIELDS = ['email', 'password'] as const;
 export default function Login() {
   // La ruta a la que volver, si la hay (ver login-redirect); también viaja a /registro.
   const redirectState: unknown = useLocation().state;
+  const fromCheckout = returnPath(redirectState) === '/pedido';
   const setSession = useSessionStore((s) => s.setSession);
   const expired = useSessionStore((s) => s.expired);
   const [email, setEmail] = useState('');
@@ -29,6 +31,8 @@ export default function Login() {
   );
 
   useEffect(() => {
+    // La SPA no vuelve sola arriba al cambiar de ruta: se llega, por ejemplo, desde el pie del carrito.
+    window.scrollTo(0, 0);
     document.title = 'Ingresar | Scaps';
     return () => {
       document.title = 'Scaps';
@@ -82,6 +86,12 @@ export default function Login() {
           <div className="mt-6">
             <FormAlert messages={['Tu sesión venció. Ingresá de nuevo para seguir.']} />
           </div>
+        )}
+        {/* Lo mismo para un visitante que tocó Finalizar compra. */}
+        {fromCheckout && !expired && (
+          <p className="mt-3 text-sm text-scaps-text-secondary">
+            Ingresá para finalizar tu compra. Tu carrito queda guardado.
+          </p>
         )}
 
         {/* noValidate: los avisos los da el formulario, no el globo del navegador. */}

@@ -32,7 +32,7 @@ type SessionStore = {
   status: SessionStatus;
   /** El token sigue guardado pero no se pudo verificar (sin red, servidor caído): se puede reintentar. */
   sessionError: ApiError | null;
-  /** La última sesión terminó porque el token venció: el login lo avisa. */
+  /** La última sesión terminó porque el token venció: el login y el carrito lo avisan. */
   expired: boolean;
   /** Login/registro exitoso: guarda el token y deja al usuario logueado. */
   setSession: (result: AuthResult) => void;

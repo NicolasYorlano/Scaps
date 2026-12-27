@@ -4,7 +4,6 @@ import QuantitySelector from './QuantitySelector';
 import LineNotice from './LineNotice';
 import LowStockBadge from './LowStockBadge';
 import SoldOutBadge from './SoldOutBadge';
-import { useLoginRedirect } from '../hooks/useLoginRedirect';
 import { toApiError } from '../lib/api';
 import { getAvailableToAdd } from '../lib/cart';
 import { lowStockLabel } from '../lib/low-stock';
@@ -30,11 +29,9 @@ const linkClassName =
 
 /** Selector de cantidad y Agregar al carrito, debajo de la descripción de la ficha. El stock nunca se muestra. */
 export default function PurchaseBlock({ product, onStale }: Props) {
-  const sessionStatus = useSessionStore((s) => s.status);
   const userId = useSessionStore((s) => s.user?.id ?? null);
   const cartStatus = useCartStatus();
   const cart = useCartStore((s) => s.cart);
-  const goToLogin = useLoginRedirect();
 
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);
@@ -50,15 +47,12 @@ export default function PurchaseBlock({ product, onStale }: Props) {
   const allInCartId = useId();
   const lowStockId = useId();
 
-  const isGuest = sessionStatus === 'anonymous';
   const soldOut = product.stock <= 0;
-  // Con sesión, el tope sale del carrito: hasta que cargue no se sabe. También
-  // mientras se verifica la sesión, que todavía no se sabe si hay. Si la carga
-  // falló, el botón sigue andando: el backend valida el stock y su respuesta
-  // deja el carrito cargado.
-  const waiting = !isGuest && cartStatus === 'loading';
-  // Sin sesión, el tope es el stock.
-  const available = isGuest ? product.stock : getAvailableToAdd(product, cart);
+  // El tope sale del carrito: hasta que cargue no se sabe. Tampoco mientras se
+  // verifica la sesión, que no se sabe de quién es. Si la carga falló, el botón
+  // sigue andando: el backend valida el stock y su respuesta deja el carrito cargado.
+  const waiting = cartStatus === 'loading';
+  const available = getAvailableToAdd(product, cart);
   const allInCart = !soldOut && !waiting && available <= 0;
   // Mientras espera al carrito, el selector se ve (así nada salta) pero quieto.
   const max = waiting ? Math.max(product.stock, 1) : Math.max(available, 1);
@@ -67,7 +61,7 @@ export default function PurchaseBlock({ product, onStale }: Props) {
   // Si el tope bajó (cargó el carrito, cambió el stock), la cantidad elegida baja con él.
   const value = Math.min(quantity, max);
   const unavailable = soldOut || allInCart || waiting;
-  const cartFailed = !isGuest && cartStatus === 'error';
+  const cartFailed = cartStatus === 'error';
   // Deshabilitado, un lector de pantalla lee por qué.
   const disabledReasonId = soldOut ? soldOutId : allInCart ? allInCartId : undefined;
   // Habilitado, oye el cartel de pocas unidades si lo hay.
@@ -84,13 +78,7 @@ export default function PurchaseBlock({ product, onStale }: Props) {
   }
 
   async function handleAdd() {
-    if (addingRef.current || soldOut) return;
-    // Sin sesión el botón se ve igual: manda al login y después vuelve a esta ficha.
-    if (isGuest) {
-      goToLogin();
-      return;
-    }
-    if (unavailable) return;
+    if (addingRef.current || unavailable) return;
 
     addingRef.current = true;
     setAdding(true);
@@ -113,10 +101,10 @@ export default function PurchaseBlock({ product, onStale }: Props) {
         onStale();
         void useCartStore.getState().load();
       } else if (apiError.status === 401) {
-        // El store ya cerró la sesión: el botón ahora manda al login.
+        // El store ya cerró la sesión: al volver a tocar, se agrega como visitante.
         // Este aviso es para quien quedó sin sesión.
         setNoticeUserId(null);
-        setError('Tu sesión venció. Ingresá de nuevo para agregar al carrito.');
+        setError('Tu sesión venció y no se agregó. Volvé a intentar.');
       } else {
         setError(apiError.message);
       }
