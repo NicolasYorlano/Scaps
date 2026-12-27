@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router';
+import { Routes, Route } from 'react-router';
 import Navbar from './components/Navbar';
 import Marquee from './components/Marquee';
 import Footer from './components/Footer';
@@ -17,9 +17,9 @@ import Carrito from './pages/Carrito';
 import Pedido from './pages/Pedido';
 import Login from './pages/Login';
 import Registro from './pages/Registro';
-import Admin from './pages/Admin';
-import NuevoProducto from './pages/NuevoProducto';
-import EditarProducto from './pages/EditarProducto';
+import Admin, { AdminSkeleton } from './pages/Admin';
+import NuevoProducto, { NuevoProductoSkeleton } from './pages/NuevoProducto';
+import EditarProducto, { EditarProductoSkeleton } from './pages/EditarProducto';
 import Health from './pages/Health';
 import Creditos from './pages/Creditos';
 import NotFound from './pages/NotFound';
@@ -30,103 +30,101 @@ export default function App() {
   useEffect(() => {
     void useSessionStore.getState().hydrate();
     // Si otra pestaña ingresa o cierra sesión, esta la sigue.
-    return onTokenChange(() => void useSessionStore.getState().hydrate());
+    return onTokenChange((previousToken) => void useSessionStore.getState().hydrate(previousToken));
   }, []);
 
   return (
-    <BrowserRouter>
-      <div className="flex min-h-screen flex-col bg-scaps-canvas">
-        {/* Primer Tab de cada pantalla: saltea la barra. Solo se ve con el foco. */}
-        <a
-          href="#contenido"
-          onClick={(e) => {
-            e.preventDefault(); // sin cambiar la URL
-            focusField('contenido');
-          }}
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-scaps focus:bg-scaps-text focus:px-4 focus:py-3 focus:text-sm focus:font-medium focus:text-scaps-page"
-        >
-          Saltar al contenido
-        </a>
-        <Navbar />
-        {/* La barra en movimiento va solo en el catálogo y la ficha. */}
+    <div className="flex min-h-screen flex-col bg-scaps-canvas">
+      {/* Primer Tab de cada pantalla: saltea la barra. Solo se ve con el foco. */}
+      <a
+        href="#contenido"
+        onClick={(e) => {
+          e.preventDefault(); // sin cambiar la URL
+          focusField('contenido');
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-scaps focus:bg-scaps-text focus:px-4 focus:py-3 focus:text-sm focus:font-medium focus:text-scaps-page"
+      >
+        Saltar al contenido
+      </a>
+      <Navbar />
+      {/* La barra en movimiento va solo en el catálogo y la ficha. */}
+      <Routes>
+        <Route path="/catalogo" element={<Marquee />} />
+        <Route path="/producto/:slug" element={<Marquee />} />
+        <Route path="*" element={null} />
+      </Routes>
+      <div
+        id="contenido"
+        tabIndex={-1}
+        className="flex flex-1 flex-col outline-none"
+      >
         <Routes>
-          <Route path="/catalogo" element={<Marquee />} />
-          <Route path="/producto/:slug" element={<Marquee />} />
-          <Route path="*" element={null} />
+          <Route path="/" element={<Landing />} />
+          <Route path="/catalogo" element={<Catalogo />} />
+          <Route path="/producto/:slug" element={<Producto />} />
+          <Route
+            path="/carrito"
+            element={
+              <RequireAuth showWhileChecking allowGuest>
+                <Carrito />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/pedido"
+            element={
+              <RequireAuth showWhileChecking narrow>
+                <Pedido />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/login"
+            element={
+              <RequireGuest>
+                <Login />
+              </RequireGuest>
+            }
+          />
+          <Route
+            path="/registro"
+            element={
+              <RequireGuest>
+                <Registro />
+              </RequireGuest>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <RequireAdmin fallback={<AdminSkeleton />}>
+                <Admin />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/admin/productos/nuevo"
+            element={
+              <RequireAdmin fallback={<NuevoProductoSkeleton />}>
+                <NuevoProducto />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/admin/productos/:id"
+            element={
+              <RequireAdmin fallback={<EditarProductoSkeleton />}>
+                <EditarProducto />
+              </RequireAdmin>
+            }
+          />
+          <Route path="/health" element={<Health />} />
+          <Route path="/creditos" element={<Creditos />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
-        <div
-          id="contenido"
-          tabIndex={-1}
-          className="flex flex-1 flex-col outline-none"
-        >
-          <Routes>
-            <Route path="/" element={<Landing />} />
-            <Route path="/catalogo" element={<Catalogo />} />
-            <Route path="/producto/:slug" element={<Producto />} />
-            <Route
-              path="/carrito"
-              element={
-                <RequireAuth showWhileChecking allowGuest>
-                  <Carrito />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/pedido"
-              element={
-                <RequireAuth showWhileChecking narrow>
-                  <Pedido />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/login"
-              element={
-                <RequireGuest>
-                  <Login />
-                </RequireGuest>
-              }
-            />
-            <Route
-              path="/registro"
-              element={
-                <RequireGuest>
-                  <Registro />
-                </RequireGuest>
-              }
-            />
-            <Route
-              path="/admin"
-              element={
-                <RequireAdmin>
-                  <Admin />
-                </RequireAdmin>
-              }
-            />
-            <Route
-              path="/admin/productos/nuevo"
-              element={
-                <RequireAdmin>
-                  <NuevoProducto />
-                </RequireAdmin>
-              }
-            />
-            <Route
-              path="/admin/productos/:id"
-              element={
-                <RequireAdmin>
-                  <EditarProducto />
-                </RequireAdmin>
-              }
-            />
-            <Route path="/health" element={<Health />} />
-            <Route path="/creditos" element={<Creditos />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </div>
-        <Footer />
-        <SlowServerNotice />
       </div>
-    </BrowserRouter>
+      <Footer />
+      <SlowServerNotice />
+    </div>
   );
 }

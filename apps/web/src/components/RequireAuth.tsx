@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
+import SessionDialog from './SessionDialog';
 import { focusField } from '../lib/forms';
 import { hasGuestItems } from '../lib/guest-cart';
 import { loginState } from '../lib/login-redirect';
@@ -9,6 +10,10 @@ type Props = {
   children: ReactNode;
   /** La pantalla sabe esperar (muestra su esqueleto): se dibuja también mientras se verifica la sesión. */
   showWhileChecking?: boolean;
+  /** Lo que se ve en su lugar mientras se verifica, si la pantalla no se puede montar antes (el panel pide datos de admin). */
+  fallback?: ReactNode;
+  /** El panel: si la sesión vence con la pantalla abierta, no se desmonta. Se ingresa en un diálogo encima y lo cargado sigue ahí. */
+  keepOpen?: boolean;
   /** También se ve sin cuenta (/carrito). Si la sesión venció, solo cuando después se agregó algo: si no, va al login. */
   allowGuest?: boolean;
   /** La pantalla es una card angosta (/pedido): el error de sesión sale con esas medidas. */
@@ -53,23 +58,37 @@ function SessionCheckFailed({ message, narrow }: { message: string; narrow: bool
 // status es 'checking': todavía no se sabe si hay usuario. No conviene
 // redirigir de una en ese momento, porque mandaría al login a alguien que en
 // realidad sigue logueado — se espera a que 'checking' termine.
-export default function RequireAuth({ children, showWhileChecking = false, allowGuest = false, narrow = false }: Props) {
+export default function RequireAuth({ children, showWhileChecking = false, fallback = null, keepOpen = false, allowGuest = false, narrow = false }: Props) {
   const status = useSessionStore((s) => s.status);
+  const user = useSessionStore((s) => s.user);
   const sessionError = useSessionStore((s) => s.sessionError);
   const expired = useSessionStore((s) => s.expired);
   const location = useLocation();
   // Hubo sesión con esta pantalla abierta: si se cierra acá, no se le pide que ingrese.
-  const [hadSession, setHadSession] = useState(false);
-  if (status === 'authenticated' && !hadSession) setHadSession(true);
+  const [lastUser, setLastUser] = useState(user);
+  if (user && user !== lastUser) setLastUser(user);
+  const hadSession = lastUser !== null;
   // Entró como visitante: queda anotado, así vaciar el carrito no lo manda al login.
   const [asGuest, setAsGuest] = useState(false);
   if (allowGuest && status === 'anonymous' && !sessionError && !asGuest && (!expired || hasGuestItems())) setAsGuest(true);
 
-  if (status === 'checking') return showWhileChecking ? children : null;
+  const closed = status === 'anonymous' && hadSession && !expired && !sessionError;
+
+  // Siempre la misma estructura, con sesión o sin ella: si cambiara, React volvería a montar la pantalla.
+  if (keepOpen && lastUser && !closed) {
+    return (
+      <>
+        {children}
+        <SessionDialog email={lastUser.email} />
+      </>
+    );
+  }
+
+  if (status === 'checking') return showWhileChecking ? children : fallback;
   if (status === 'anonymous') {
     if (sessionError) return <SessionCheckFailed message={sessionError.message} narrow={narrow} />;
     // Cerró sesión, acá o en otra pestaña: a la portada. Si venció, al login, que lo avisa.
-    if (hadSession && !expired) return <Navigate to="/" replace />;
+    if (closed) return <Navigate to="/" replace />;
     if (allowGuest && asGuest && !hadSession) return children;
     // Lleva la ruta pedida, para volver a ella después de ingresar.
     return <Navigate to="/login" replace state={loginState(location)} />;

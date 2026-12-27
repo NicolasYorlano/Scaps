@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, toApiError, type ApiError } from '../lib/api';
+import { useSessionStore } from '../stores/session-store';
 
 // lib/api.ts sabe hablar con el backend, pero no sabe nada de React: devuelve
 // una promesa y listo. La pantalla necesita otra cosa — saber si la llamada
@@ -32,6 +33,20 @@ function keepResponse(path: string, data: unknown) {
   if (kept.size > KEPT_MAX && oldest !== undefined) kept.delete(oldest);
 }
 
+/** Corre `callback` una vez, cuando haya sesión: enseguida si ya la hay. Devuelve cómo dejar de esperar. */
+function onceAuthenticated(callback: () => void): () => void {
+  if (useSessionStore.getState().status === 'authenticated') {
+    callback();
+    return () => {};
+  }
+  const stop = useSessionStore.subscribe(({ status }) => {
+    if (status !== 'authenticated') return;
+    stop();
+    callback();
+  });
+  return stop;
+}
+
 type QueryOptions = { keep?: boolean };
 
 /**
@@ -58,6 +73,7 @@ export function useApiQuery<T>(path: string, { keep = false }: QueryOptions = {}
     // montaje de StrictMode en desarrollo. El request igual sigue viajando:
     // cancelarlo es deuda técnica para después del MVP (docs/deuda-tecnica.md).
     let active = true;
+    let stopWaiting = () => {};
 
     // useEffect no puede ser async: tiene que devolver la función de limpieza,
     // no una promesa. Por eso la async va adentro.
@@ -68,6 +84,11 @@ export function useApiQuery<T>(path: string, { keep = false }: QueryOptions = {}
         if (active) setResult({ key, data, error: null });
       } catch (e) {
         const error = toApiError(e);
+        // La sesión venció: queda cargando y se vuelve a pedir solo al ingresar.
+        if (error.status === 401) {
+          if (active) stopWaiting = onceAuthenticated(() => void load());
+          return;
+        }
         // Lo guardado ya no existe en el servidor: se olvida, para que el 404 se vea.
         if (keep && error.status === 404) kept.delete(path);
         if (active) setResult({ key, data: null, error });
@@ -78,6 +99,7 @@ export function useApiQuery<T>(path: string, { keep = false }: QueryOptions = {}
 
     return () => {
       active = false;
+      stopWaiting();
     };
   }, [path, key, keep]);
 

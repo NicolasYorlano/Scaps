@@ -4,6 +4,27 @@ import { formatPriceInput, parsePriceInput } from './format-price';
 // El tope del contrato.
 const MAX_STOCK = 1_000_000;
 
+/** Los topes del backend, en caracteres. */
+export const MAX_NAME_LENGTH = 100;
+export const MAX_DESCRIPTION_LENGTH = 2000;
+
+/** Los caracteres como los cuenta el backend: un emoji es uno, y los espacios de las puntas no viajan. */
+export function countCharacters(text: string): number {
+  return [...text.trim()].length;
+}
+
+// Con el mismo texto que devuelve el backend.
+function nameError(name: string): string | null {
+  if (name === '') return 'Ingresá el nombre';
+  return countCharacters(name) > MAX_NAME_LENGTH ? `El nombre no puede superar los ${MAX_NAME_LENGTH} caracteres` : null;
+}
+
+function descriptionError(description: string): string | null {
+  return countCharacters(description) > MAX_DESCRIPTION_LENGTH
+    ? `La descripción no puede superar los ${MAX_DESCRIPTION_LENGTH} caracteres`
+    : null;
+}
+
 /** Los ids de los campos, en el orden del formulario: la pantalla le pasa el foco al primero con error. */
 export const PRODUCT_FIELD_IDS = {
   nombre: 'product-nombre',
@@ -71,8 +92,8 @@ export function validateProductFields(input: ProductFieldsInput): ProductFieldsR
   const stock = parseStockInput(input.stock);
 
   const errors = {
-    nombre: nombre === '' ? 'Ingresá el nombre' : null,
-    descripcion: null,
+    nombre: nameError(nombre),
+    descripcion: descriptionError(descripcion),
     precio: precio.error,
     stock: stock.error,
   };

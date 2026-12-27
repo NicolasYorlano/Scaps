@@ -18,6 +18,20 @@ export function clearToken(): void {
   localStorage.removeItem(TOKEN_KEY);
 }
 
+// El reloj de la computadora puede estar un poco atrasado respecto del servidor.
+const CLOCK_MARGIN_MS = 60_000;
+
+/** Lee el vencimiento que viaja adentro del JWT. No valida nada: eso lo hace el servidor. */
+export function isTokenExpired(token: string): boolean {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const { exp } = JSON.parse(atob(payload)) as { exp?: number };
+    return typeof exp === 'number' && exp * 1000 <= Date.now() + CLOCK_MARGIN_MS;
+  } catch {
+    return false; // no es un JWT
+  }
+}
+
 /**
  * Avisa cuando otra pestaña cambia el token.
  * 
@@ -43,10 +57,11 @@ export function clearToken(): void {
  * pestañas del mismo origen (excepto en la que originó el cambio), y solo si el valor cambió.
  * 
  * listener es un Callback (hydrate(), llega desde App.tsx) que se ejecuta 
- * para actualizar la memoria de la pestaña actual.
+ * para actualizar la memoria de la pestaña actual. Recibe el token que había antes (o null): si ya
+ * estaba vencido, la otra pestaña no cerró la sesión, solo descartó un token que no servía más.
  * Cleanup es una función para remover el listener (ideal para el return de un useEffect).
  */
-export function onTokenChange(listener: () => void): () => void {
+export function onTokenChange(listener: (previousToken: string | null) => void): () => void {
   function handleStorage(event: StorageEvent) {
     // Filtro 1: Ignoramos los cambios de sessionStorage, que disparan este mismo evento.
     if (event.storageArea !== localStorage) return;
@@ -54,7 +69,7 @@ export function onTokenChange(listener: () => void): () => void {
     // Filtro 2: Actúa solo si el cambio fue sobre nuestro token, 
     // o si se vació todo el storage de golpe con localStorage.clear() (key === null).
     if (event.key === TOKEN_KEY || event.key === null) {
-      listener();
+      listener(event.oldValue);
     }
   }
 
