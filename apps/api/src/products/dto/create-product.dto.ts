@@ -6,7 +6,7 @@ import { MAX_IMAGES, ProductImageDto } from './product-image.dto';
 
 // Más que cualquier stock real. Sin tope, un número enorme desborda el Int de
 // la columna y Prisma responde 500.
-const MAX_STOCK = 1_000_000;
+export const MAX_STOCK = 1_000_000;
 
 export class CreateProductDto {
   @MaxLength(100, { message: 'El nombre no puede superar los 100 caracteres' })

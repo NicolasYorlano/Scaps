@@ -5,6 +5,7 @@ import type { UserResponse } from '../auth/user-response';
 import type { CartResponse, PurchaseResponse } from './cart-response';
 import { CartService } from './cart.service';
 import { AddCartItemDto } from './dto/add-cart-item.dto';
+import { CartLinesDto } from './dto/cart-lines.dto';
 import { UpdateCartItemDto } from './dto/update-cart-item.dto';
 
 // Mismo cuidado que con los ids de las rutas de productos.
@@ -37,6 +38,13 @@ export class CartController {
   @Delete('items/:id')
   removeItem(@CurrentUser() user: UserResponse, @ItemId() id: string): Promise<CartResponse> {
     return this.cart.removeItem(user.id, id);
+  }
+
+  // Al ingresar: pasa a la cuenta lo que la persona juntó como visitante.
+  @Post('merge')
+  @HttpCode(HttpStatus.OK)
+  merge(@CurrentUser() user: UserResponse, @Body() dto: CartLinesDto): Promise<CartResponse> {
+    return this.cart.merge(user.id, dto);
   }
 
   // Compra simulada, sin body. 200 y no 201, como al agregar.

@@ -2,13 +2,15 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import type { Prisma } from '@prisma/client';
 import { isPrismaError } from '../prisma/prisma-errors';
 import { PrismaService } from '../prisma/prisma.service';
-import { PUBLIC_WHERE } from '../products/product-filters';
-import { CART_SELECT, toCart, type CartResponse, type PurchaseResponse } from './cart-response';
+import { ORDER_BY, PUBLIC_WHERE } from '../products/product-filters';
+import { CARD_SELECT } from '../products/product-response';
+import { CART_SELECT, toCart, toQuote, type CartQuoteResponse, type CartResponse, type PurchaseResponse } from './cart-response';
 import type { AddCartItemDto } from './dto/add-cart-item.dto';
+import type { CartLinesDto } from './dto/cart-lines.dto';
 import type { UpdateCartItemDto } from './dto/update-cart-item.dto';
 
 // Un carrito por usuario, que se crea solo la primera vez que hace falta. Las
-// tres mutaciones devuelven el carrito entero, igual que el GET.
+// mutaciones devuelven el carrito entero, igual que el GET.
 @Injectable()
 export class CartService {
   constructor(private readonly prisma: PrismaService) {}
@@ -104,6 +106,54 @@ export class CartService {
     return this.read(userId);
   }
 
+  // El carrito de un visitante vive en su navegador: acá solo recibe los precios
+  // y el stock del momento. No guarda nada.
+  async quote(dto: CartLinesDto): Promise<CartQuoteResponse> {
+    const quantities = quantityByProduct(dto);
+    const products = await this.prisma.producto.findMany({
+      where: { ...PUBLIC_WHERE, id: { in: [...quantities.keys()] } },
+      orderBy: ORDER_BY.nombre_asc,
+      select: CARD_SELECT,
+    });
+
+    return toQuote(products.map((producto) => ({ producto, cantidad: quantities.get(producto.id)! })));
+  }
+
+  // Pasa a la cuenta el carrito de un visitante. Si un producto está en los dos
+  // queda la cantidad más alta, no la suma: así repetir el pedido no duplica.
+  // No valida el stock: la línea entra igual y la compra la rechaza si no alcanza.
+  async merge(userId: string, dto: CartLinesDto): Promise<CartResponse> {
+    const quantities = quantityByProduct(dto);
+
+    await this.prisma.serializable(async (tx) => {
+      const cart = await touchCart(tx, userId);
+      const products = await tx.producto.findMany({
+        where: { ...PUBLIC_WHERE, id: { in: [...quantities.keys()] } },
+        select: { id: true },
+      });
+      const items = await tx.itemCarrito.findMany({
+        where: { carrito_id: cart.id, producto: PUBLIC_WHERE },
+        select: { id: true, producto_id: true, cantidad: true },
+      });
+
+      const saved = new Set(items.map((item) => item.producto_id));
+      await tx.itemCarrito.createMany({
+        data: products
+          .filter(({ id }) => !saved.has(id))
+          .map(({ id }) => ({ carrito_id: cart.id, producto_id: id, cantidad: quantities.get(id)! })),
+      });
+
+      for (const item of items) {
+        const cantidad = quantities.get(item.producto_id) ?? 0;
+        if (cantidad > item.cantidad) {
+          await tx.itemCarrito.update({ where: { id: item.id }, data: { cantidad } });
+        }
+      }
+    });
+
+    return this.read(userId);
+  }
+
   // Compra simulada: descuenta del stock lo que hay en el carrito y lo vacía,
   // todo o nada. No crea una orden ni cobra.
   async purchase(userId: string): Promise<PurchaseResponse> {
@@ -160,6 +210,11 @@ function touchCart(tx: Prisma.TransactionClient, userId: string) {
     create: { usuario_id: userId },
     select: { id: true },
   });
+}
+
+// La base devuelve los uuid en minúsculas; el pedido puede traerlos en mayúsculas.
+function quantityByProduct(dto: CartLinesDto) {
+  return new Map(dto.items.map((line) => [line.producto_id.toLowerCase(), line.cantidad]));
 }
 
 // Sin el número: el stock no se le muestra al cliente.

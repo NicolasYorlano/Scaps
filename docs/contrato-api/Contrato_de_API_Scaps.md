@@ -96,6 +96,8 @@ Los recursos que no paginan (el carrito, una ficha) devuelven el objeto directo,
 | `POST /cart/items` | Autenticado | Agregar / sumar producto |
 | `PATCH /cart/items/:id` | Autenticado | Cambiar cantidad |
 | `DELETE /cart/items/:id` | Autenticado | Quitar ítem |
+| `POST /cart/quote` | Público | Precios y total del carrito de un visitante, sin guardar nada |
+| `POST /cart/merge` | Autenticado | Pasar a la cuenta el carrito de un visitante |
 | `POST /cart/purchase` | Autenticado | Compra simulada: descuenta el stock y vacía el carrito |
 | `POST /orders` | Autenticado | Checkout: crear orden + preferencia MP |
 | `GET /orders` | Autenticado | Mis órdenes |
@@ -417,7 +419,9 @@ Objeto **Direccion**:
 
 ## 7. Carrito
 
-Un carrito por usuario (relación 1:1; ver modelo de datos). El backend lo crea solo la primera vez que se accede. Autenticado.
+Un carrito por usuario (relación 1:1; ver modelo de datos). El backend lo crea solo la primera vez que se accede. Autenticado, salvo `POST /cart/quote`.
+
+El carrito de un visitante no se guarda en la base: vive en su navegador, que recuerda solo qué productos y cuántas unidades. `quote` le pone los precios y `merge` lo pasa a la cuenta cuando ingresa.
 
 El **precio no se guarda** en el ítem: se lee del producto en tiempo real y el backend calcula los subtotales y el total en cada respuesta (se congela recién al pasar a orden).
 
@@ -487,6 +491,37 @@ Quita el ítem. Response `200` — el **Carrito** actualizado.
 **Notas**
 - `400` si el `id` no es un uuid; `404` si el ítem no existe o no es de este carrito.
 - Un ítem oculto por la baja de su producto sí se puede quitar.
+
+### `POST /cart/quote` · Público
+Devuelve los precios, subtotales y total del momento para las líneas que recibe. No guarda nada.
+
+**Request**
+```json
+{ "items": [ { "producto_id": "…", "cantidad": 2 } ] }
+```
+**Response** `200`
+```json
+{
+  "items": [ { "producto": { … }, "cantidad": 2, "subtotal": "31998.00" } ],
+  "total": "31998.00"
+}
+```
+
+**Notas**
+- `producto` lleva los mismos campos que en el **Carrito** e `items` viene ordenado igual, por nombre. No hay `id` ni `actualizado_en`: no es un carrito guardado.
+- Un producto que no existe o está dado de baja se omite, sin error, y no cuenta en el `total`.
+- No valida el `stock`: la línea que lo supera vuelve igual, con el `stock` del producto para poder avisarlo.
+- `400` si `items` no es una lista, trae más de 50 productos o repite alguno, si un `producto_id` no es un uuid o si una `cantidad` no es un entero entre 1 y 1.000.000. Una lista vacía es válida.
+
+### `POST /cart/merge` · Autenticado
+Pasa a mi carrito las líneas que armé como visitante. Mismo request que `POST /cart/quote`, con las mismas reglas.
+
+**Response** `200` — el **Carrito** actualizado.
+
+**Notas**
+- Si un producto ya estaba en el carrito, queda la **cantidad más alta** de las dos: no suma ni baja. Por eso repetir el pedido no duplica nada.
+- Un producto que no existe o está dado de baja se ignora.
+- No valida el `stock`: la línea que lo supera entra igual y `POST /cart/purchase` la rechaza con `409`.
 
 ### `POST /cart/purchase` · Autenticado
 Compra simulada del MVP: descuenta del stock las unidades de cada ítem y vacía el carrito. No crea una orden ni cobra nada. Sin body.
