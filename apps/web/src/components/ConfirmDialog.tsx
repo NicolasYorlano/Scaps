@@ -8,6 +8,7 @@ type Props = {
   message: ReactNode;
   /** Lo que hace el botón, por ejemplo "Dar de baja". Va en rojo: las acciones que se confirman sacan algo. */
   confirmLabel: string;
+  cancelLabel?: string;
   /** Rechaza si falla (como api.delete): el error se muestra adentro y el diálogo sigue abierto. */
   onConfirm: () => Promise<unknown>;
   onClose: () => void;
@@ -23,10 +24,10 @@ const cancelClassName =
   'border-scaps-border-input text-scaps-text-secondary hover:border-scaps-border-primary hover:bg-scaps-card-highlight hover:text-scaps-text-on-primary aria-disabled:cursor-not-allowed aria-disabled:border-scaps-border aria-disabled:text-scaps-text-annotation aria-disabled:hover:border-scaps-border aria-disabled:hover:bg-transparent aria-disabled:hover:text-scaps-text-annotation';
 
 /**
- * Pide confirmación antes de una acción que no se deshace sola. Para la baja y
- * el borrado de imágenes. Es un <dialog> modal, como PhotoLightbox.
+ * Pide confirmación antes de una acción que no se deshace sola. Para la baja,
+ * el borrado de imágenes y salir sin guardar. Es un <dialog> modal, como PhotoLightbox.
  */
-export default function ConfirmDialog({open, title, message, confirmLabel, onConfirm, onClose}: Props) {
+export default function ConfirmDialog({open, title, message, confirmLabel, cancelLabel = 'Cancelar', onConfirm, onClose}: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const messageId = useId();
@@ -111,7 +112,7 @@ export default function ConfirmDialog({open, title, message, confirmLabel, onCon
           }}
           className={`${buttonClassName} ${cancelClassName}`}
         >
-          Cancelar
+          {cancelLabel}
         </button>
         <button
           type="button"

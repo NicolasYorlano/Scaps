@@ -39,6 +39,16 @@ export function sentence(message: string): string {
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
+// Su 401 habla de la contraseña, no de la sesión: sale sin token.
+const LOGIN_PATH = '/auth/login';
+
+let handleSessionExpired = () => {};
+
+/** Lo registra el store de sesión, que ya importa este archivo: importarlo desde acá sería un ciclo. */
+export function onSessionExpired(handler: () => void): void {
+  handleSessionExpired = handler;
+}
+
 function baseUrl(): string {
   const base = import.meta.env.VITE_API_URL;
 
@@ -99,7 +109,7 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
   const headers: Record<string, string> = {};
 
   // Casi todos los endpoints piden el token; los públicos lo ignoran.
-  const token = getToken();
+  const token = path === LOGIN_PATH ? null : getToken();
   if (token !== null) headers.Authorization = `Bearer ${token}`;
 
   if (body !== undefined && !(body instanceof FormData)) {
@@ -128,6 +138,11 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
     // fetch no rechaza ante un 401 o un 409, solo si se cae la red: sin este
     // chequeo la pantalla sigue de largo con los datos en undefined.
     if (!res.ok) {
+      if (res.status === 401 && path !== LOGIN_PATH) {
+        // Si mientras tanto se volvió a ingresar, el rechazado es el token anterior: la sesión sigue.
+        if (getToken() === token) handleSessionExpired();
+        throw new ApiError(401, ['Tu sesión venció. Ingresá de nuevo y volvé a intentar']);
+      }
       throw new ApiError(res.status, errorMessages(data, res.status));
     }
 

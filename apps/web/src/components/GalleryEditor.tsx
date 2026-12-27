@@ -105,10 +105,12 @@ type AddProps = {
   onFail: (messages: string[]) => void;
   /** Se intentó el POST: la galería se vuelve a pedir. */
   onSettled: () => Promise<void>;
+  /** Hay una foto elegida o un texto escrito, sin agregar. */
+  onDirtyChange: (dirty: boolean) => void;
 };
 
 /** Agregar una imagen, de a una: se sube y se suma al final de la galería, sin hacerla portada. */
-function AddImageForm({ productId, full, onStart, onFail, onSettled }: AddProps) {
+function AddImageForm({ productId, full, onStart, onFail, onSettled, onDirtyChange }: AddProps) {
   const [picked, setPicked] = useState<PickedImage | null>(null);
   const [alt, setAlt] = useState('');
   const [submitAttempted, setSubmitAttempted] = useState(false);
@@ -123,6 +125,9 @@ function AddImageForm({ productId, full, onStart, onFail, onSettled }: AddProps)
   const locked = adding || full;
   const fileError = picked === null ? 'Elegí una imagen' : null;
   const newAltError = altError(alt);
+  const dirty = picked !== null || alt.trim() !== '';
+
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
   useEffect(() => {
     const urls = previews.current;
@@ -249,13 +254,15 @@ type Props = {
   productId: string;
   /** La galería que trajo la pantalla. Después de cada acción, se vuelve a pedir. */
   initialImages: GalleryImage[];
+  /** Algo quedó escrito o elegido sin guardar: la pantalla lo suma a lo suyo para preguntar antes de salir. */
+  onDirtyChange: (dirty: boolean) => void;
 };
 
 /**
  * La sección Imágenes de la edición: cada acción va directo a su endpoint y se guarda en el momento.
  * Después de cada una, la galería se vuelve a pedir: la portada y el orden los resuelve el backend.
  */
-export default function GalleryEditor({ productId, initialImages }: Props) {
+export default function GalleryEditor({ productId, initialImages, onDirtyChange }: Props) {
   // Lo guardado, en el orden de `orden`, como lo manda la API.
   const [images, setImages] = useState(initialImages);
   // Lo escrito en cada texto alternativo, mientras no se guarda.
@@ -266,6 +273,7 @@ export default function GalleryEditor({ productId, initialImages }: Props) {
   const [moving, setMoving] = useState<{ id: string; direction: Direction } | null>(null);
   const [confirming, setConfirming] = useState<{ image: GalleryImage; position: number } | null>(null);
   const [errors, setErrors] = useState<string[] | null>(null);
+  const [addingDirty, setAddingDirty] = useState(false);
 
   // Lo mismo que busy y moving, para los clics: el estado no llega a cambiar entre dos seguidos.
   const rowsInFlight = useRef(new Set<string>());
@@ -280,6 +288,9 @@ export default function GalleryEditor({ productId, initialImages }: Props) {
   const onlyOne = images.length === 1;
   // Mover cambia el orden de varias: espera a que terminen las demás acciones.
   const canMove = moving === null && Object.keys(busy).length === 0;
+  const dirty = addingDirty || images.some(({ id, alt }) => drafts[id] !== undefined && drafts[id].trim() !== alt);
+
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
   useEffect(() => {
     mounted.current = true;
@@ -562,6 +573,7 @@ export default function GalleryEditor({ productId, initialImages }: Props) {
         onStart={() => setErrors(null)}
         onFail={setErrors}
         onSettled={() => refresh()}
+        onDirtyChange={setAddingDirty}
       />
 
       <ConfirmDialog

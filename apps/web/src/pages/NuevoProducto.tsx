@@ -3,10 +3,13 @@ import { Link, useNavigate } from 'react-router';
 import FileField from '../components/FileField';
 import FormAlert from '../components/FormAlert';
 import ProductFields from '../components/ProductFields';
+import ProductFormSkeleton from '../components/ProductFormSkeleton';
 import ProductImage from '../components/ProductImage';
 import SubmitButton from '../components/SubmitButton';
 import TextField from '../components/TextField';
 import { useApiAction } from '../hooks/useApi';
+import { usePanelPage } from '../hooks/usePanelPage';
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
 import { api, sentence, toApiError } from '../lib/api';
 import { focusField } from '../lib/forms';
 import { panelNoticeState } from '../lib/panel-notice';
@@ -19,7 +22,9 @@ const MODEL_ID = 'product-modelo';
 const IMAGES_ID = 'product-imagenes';
 
 const PANEL_PATH = '/admin';
+const TITLE = 'Nuevo producto';
 
+const pageClassName = 'flex flex-1 justify-center bg-scaps-canvas px-6 py-8 lg:px-12 lg:py-12';
 const secondaryButtonClassName =
   'flex items-center justify-center rounded-scaps border border-scaps-border-input text-sm font-medium whitespace-nowrap text-scaps-text-secondary transition-colors hover:border-scaps-border-primary hover:bg-scaps-card-highlight hover:text-scaps-text-on-primary';
 // Mientras se guarda, Cancelar queda apagado, como en ConfirmDialog.
@@ -67,6 +72,18 @@ type CreateProductBody = {
   imagenes: { url: string; alt: string; orden: number; es_principal: boolean }[];
 };
 
+/** Mientras se verifica la sesión. */
+export function NuevoProductoSkeleton() {
+  return (
+    <main className={pageClassName}>
+      <p role="status" className="sr-only">
+        Cargando…
+      </p>
+      <ProductFormSkeleton title={TITLE} />
+    </main>
+  );
+}
+
 /** Alta de un producto completo: datos, modelo 3D e imágenes, con un solo POST /products. */
 export default function NuevoProducto() {
   const navigate = useNavigate();
@@ -95,12 +112,10 @@ export default function NuevoProducto() {
   const saving = progress !== null;
   const coverKey = images.some((image) => image.key === coverChoice) ? coverChoice : (images[0]?.key ?? null);
 
-  useEffect(() => {
-    document.title = 'Nuevo producto | Scaps';
-    return () => {
-      document.title = 'Scaps';
-    };
-  }, []);
+  usePanelPage(TITLE);
+  const unsaved = useUnsavedChanges(
+    Object.values(fields).some((text) => text.trim() !== '') || model !== null || images.length > 0,
+  );
 
   useEffect(() => {
     mounted.current = true;
@@ -224,6 +239,7 @@ export default function NuevoProducto() {
       });
       if (!mounted.current) return;
       if (product) {
+        unsaved.allowLeave();
         void navigate(PANEL_PATH, { state: panelNoticeState('Producto creado') });
       } else {
         setCreateFailed(true);
@@ -240,9 +256,9 @@ export default function NuevoProducto() {
   }
 
   return (
-    <main className="flex flex-1 justify-center bg-scaps-canvas px-6 py-8 lg:px-12 lg:py-12">
+    <main className={pageClassName}>
       <div className="h-fit w-full max-w-180 rounded-scaps border border-scaps-border bg-scaps-card p-6 sm:p-8">
-        <h1 className="font-display text-heading text-scaps-text">Nuevo producto</h1>
+        <h1 className="font-display text-heading text-scaps-text">{TITLE}</h1>
 
         {/* noValidate: los avisos los da el formulario, no el globo del navegador. */}
         <form noValidate className="mt-6 flex flex-col gap-6" onSubmit={(e) => void handleSubmit(e)}>
@@ -338,6 +354,8 @@ export default function NuevoProducto() {
             </Link>
           </div>
         </form>
+
+        {unsaved.dialog}
       </div>
     </main>
   );

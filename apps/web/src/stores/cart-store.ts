@@ -99,12 +99,7 @@ export const useCartStore = create<CartStore>((set, get) => {
       }
       return null;
     } catch (error) {
-      const apiError = toApiError(error);
-      // 401: el token venció. Se descarta la sesión y la suscripción vacía el carrito.
-      if (apiError.status === 401 && ownSession === session) {
-        useSessionStore.getState().expireSession();
-      }
-      return apiError;
+      return toApiError(error);
     }
   }
 

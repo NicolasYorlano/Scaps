@@ -8,6 +8,7 @@ import PencilIcon from '../components/PencilIcon';
 import ProductImage from '../components/ProductImage';
 import StarIcon from '../components/StarIcon';
 import { useApiAction, useApiQuery } from '../hooks/useApi';
+import { usePanelPage } from '../hooks/usePanelPage';
 import { api, sentence, toApiError, type ApiError } from '../lib/api';
 import { formatPrice } from '../lib/format-price';
 import { focusField } from '../lib/forms';
@@ -429,6 +430,40 @@ function ListSkeleton() {
   );
 }
 
+/** El título, el total cuando ya se sabe y Nuevo producto. */
+function PageHeader({ total }: { total?: number }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <div>
+        {/* mb en em: la "g" de otros títulos baja de la caja; mismo aire que el catálogo. */}
+        <h1 id={TITLE_ID} tabIndex={-1} className="mb-[0.25em] font-display text-title text-scaps-text outline-none">
+          Productos
+        </h1>
+        {/* min-h-5: reserva el renglón del total para que nada salte al cargar. */}
+        <p className="min-h-5 text-sm text-scaps-text-muted">{total !== undefined && countLabel(total)}</p>
+      </div>
+      <Link to={NEW_PRODUCT_PATH} className={`${primaryButtonClassName} w-full sm:w-auto`}>
+        Nuevo producto
+      </Link>
+    </div>
+  );
+}
+
+/** Mientras se verifica la sesión: lo mismo que se ve al cargar. */
+export function AdminSkeleton() {
+  return (
+    <main data-stable-scrollbar className={pageClassName}>
+      <div className={contentClassName}>
+        <PageHeader />
+        <ListSkeleton />
+        <p role="status" className="sr-only">
+          Cargando productos…
+        </p>
+      </div>
+    </main>
+  );
+}
+
 /** Portada del panel: todos los productos, activos e inactivos. La ruta está protegida con RequireAdmin. */
 export default function Admin() {
   const { data, error, loading, reload } = useApiQuery<ProductPage>(pagePath(1));
@@ -436,6 +471,7 @@ export default function Admin() {
   const featured = useApiQuery<ProductDetail>('/products/featured');
   const more = useLoadMore(data);
 
+  usePanelPage('Panel');
   const location = useLocation();
   const navigate = useNavigate();
   // El aviso con el que llegó la navegación. Se lee una vez: del historial se limpia enseguida.
@@ -461,13 +497,6 @@ export default function Admin() {
     if (panelNotice(location.state) !== null) void navigate('.', { replace: true, state: null });
   }, [location.state, navigate]);
 
-  useEffect(() => {
-    document.title = 'Panel | Scaps';
-    return () => {
-      document.title = 'Scaps';
-    };
-  }, []);
-
   async function loadMore() {
     if (!meta) return;
     const next = await more.loadMore(meta.page + 1);
@@ -486,19 +515,7 @@ export default function Admin() {
   return (
     <main data-stable-scrollbar className={pageClassName}>
       <div className={contentClassName}>
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-          <div>
-            {/* mb en em: la "g" de otros títulos baja de la caja; mismo aire que el catálogo. */}
-            <h1 id={TITLE_ID} tabIndex={-1} className="mb-[0.25em] font-display text-title text-scaps-text outline-none">
-              Productos
-            </h1>
-            {/* min-h-5: reserva el renglón del total para que nada salte al cargar. */}
-            <p className="min-h-5 text-sm text-scaps-text-muted">{data && countLabel(data.meta.total)}</p>
-          </div>
-          <Link to={NEW_PRODUCT_PATH} className={`${primaryButtonClassName} w-full sm:w-auto`}>
-            Nuevo producto
-          </Link>
-        </div>
+        <PageHeader total={data?.meta.total} />
 
         {(notice || noFeatured) && (
           <div className="mt-6 flex flex-col gap-3">

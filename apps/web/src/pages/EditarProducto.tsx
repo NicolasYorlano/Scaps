@@ -4,8 +4,11 @@ import FileField from '../components/FileField';
 import FormAlert from '../components/FormAlert';
 import GalleryEditor from '../components/GalleryEditor';
 import ProductFields from '../components/ProductFields';
+import ProductFormSkeleton from '../components/ProductFormSkeleton';
 import SubmitButton from '../components/SubmitButton';
 import { useApiAction, useApiQuery } from '../hooks/useApi';
+import { usePanelPage } from '../hooks/usePanelPage';
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
 import { api, sentence, toApiError } from '../lib/api';
 import { focusField } from '../lib/forms';
 import {
@@ -61,10 +64,14 @@ function changedFields(values: ProductFieldsValues, saved: ProductDetail): Updat
   return changes;
 }
 
-type FormProps = { product: ProductDetail };
+type FormProps = {
+  product: ProductDetail;
+  /** Lo que devolvió el guardado: la pantalla actualiza el título de la pestaña. */
+  onSaved: (product: ProductDetail) => void;
+};
 
 /** El formulario, con el producto ya cargado: arranca con sus valores. */
-function EditForm({ product }: FormProps) {
+function EditForm({ product, onSaved }: FormProps) {
   // Lo último guardado: contra esto se compara lo escrito. Al guardar, pasa a ser lo que devuelve el PATCH.
   const [saved, setSaved] = useState(product);
   const [fields, setFields] = useState<ProductFieldsInput>(() => productFieldsInput(product));
@@ -75,6 +82,7 @@ function EditForm({ product }: FormProps) {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [updateFailed, setUpdateFailed] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+  const [galleryDirty, setGalleryDirty] = useState(false);
 
   const update = useApiAction((body: UpdateProductBody) =>
     api.patch<ProductDetail>(`/products/${saved.id}`, body),
@@ -97,6 +105,7 @@ function EditForm({ product }: FormProps) {
   const changes = fieldsResult.values ? changedFields(fieldsResult.values, saved) : null;
   // Con un campo inválido, lo escrito ya no es lo cargado: el botón se habilita para mostrar el error.
   const dirty = model !== null || changes === null || Object.keys(changes).length > 0;
+  const unsaved = useUnsavedChanges(dirty || galleryDirty);
 
   const alertMessages = uploadError ? [uploadError] : updateFailed && update.error ? update.error.messages : null;
 
@@ -144,6 +153,7 @@ function EditForm({ product }: FormProps) {
       if (!mounted.current) return;
       if (product) {
         setSaved(product);
+        onSaved(product);
         setFields(productFieldsInput(product));
         setModel(null);
         setSubmitAttempted(false);
@@ -217,30 +227,22 @@ function EditForm({ product }: FormProps) {
       </form>
 
       {/* Las imágenes no van en el formulario: cada acción se guarda en el momento. */}
-      <GalleryEditor productId={product.id} initialImages={product.imagenes} />
+      <GalleryEditor productId={product.id} initialImages={product.imagenes} onDirtyChange={setGalleryDirty} />
+
+      {unsaved.dialog}
     </div>
   );
 }
 
-// Misma forma que el formulario cargado: nada salta cuando llega.
-function FormSkeleton() {
+/** Mientras se verifica la sesión: lo mismo que se ve al cargar. */
+export function EditarProductoSkeleton() {
   return (
-    <div aria-hidden="true" className={`${cardClassName} motion-safe:animate-pulse`}>
-      <div className="flex h-11 items-center">
-        <div className="h-3 w-28 rounded-full bg-scaps-placeholder" />
-      </div>
-      <div className="mt-2 flex h-lh items-center font-display text-heading">
-        <div className="h-6 w-2/3 rounded-full bg-scaps-placeholder" />
-      </div>
-      <div className="mt-6 flex flex-col gap-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="flex flex-col gap-1.5">
-            <div className="h-3 w-20 rounded-full bg-scaps-placeholder" />
-            <div className="h-11 rounded-scaps bg-scaps-placeholder" />
-          </div>
-        ))}
-      </div>
-    </div>
+    <main className={pageClassName}>
+      <p role="status" className="sr-only">
+        Cargando producto…
+      </p>
+      <ProductFormSkeleton />
+    </main>
   );
 }
 
@@ -253,12 +255,10 @@ export default function EditarProducto() {
   // 404: el id no existe; 400: no es un uuid. Los dos, escritos a mano en la URL.
   const notFound = error?.status === 404 || error?.status === 400;
 
-  useEffect(() => {
-    document.title = 'Editar producto | Scaps';
-    return () => {
-      document.title = 'Scaps';
-    };
-  }, []);
+  // Lo último guardado trae el nombre nuevo, si cambió.
+  const [saved, setSaved] = useState<ProductDetail | null>(null);
+  const name = (saved?.id === id ? saved : data)?.nombre;
+  usePanelPage(name ? `Editar ${name}` : notFound ? 'Producto no encontrado' : 'Editar producto');
 
   function retry() {
     reload();
@@ -274,7 +274,7 @@ export default function EditarProducto() {
       </p>
 
       {loading ? (
-        <FormSkeleton />
+        <ProductFormSkeleton />
       ) : notFound ? (
         <>
           <h1 className="font-display text-heading text-scaps-text">Producto no encontrado</h1>
@@ -293,7 +293,7 @@ export default function EditarProducto() {
         </>
       ) : (
         // Por id: otro producto arranca de cero; volver a pedir el mismo no pisa lo que se está editando.
-        <EditForm key={data.id} product={data} />
+        <EditForm key={data.id} product={data} onSaved={setSaved} />
       )}
     </main>
   );
