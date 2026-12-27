@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router';
 import LineNotice from '../components/LineNotice';
 import ProductImage from '../components/ProductImage';
+import SavedItemsNotice from '../components/SavedItemsNotice';
 import { SLOW_SERVER_MESSAGE } from '../components/SlowServerNotice';
 import { FRESH_MS, useCartRefresh } from '../hooks/useCartRefresh';
 import { sentence, toApiError } from '../lib/api';
@@ -187,7 +188,7 @@ function OrderSkeleton() {
   );
 }
 
-/** /pedido: el cierre del recorrido. Protegida como el carrito, y solo con un carrito válido. */
+/** /pedido: el cierre del recorrido. Pide la cuenta, y solo se muestra con un carrito válido. */
 export default function Pedido() {
   const cart = useCartStore((s) => s.cart);
   const status = useCartStatus();
@@ -322,6 +323,8 @@ export default function Pedido() {
               </button>
             </div>
           )}
+
+          <SavedItemsNotice className="mt-6 md:short:mt-4" />
 
           <OrderItems cart={order} title="Resumen del pedido" />
 

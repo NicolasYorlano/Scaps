@@ -2,7 +2,7 @@ import type { Location } from 'react-router';
 
 // Cuando una ruta protegida manda a alguien a /login, en el `state` de la
 // navegación viaja la ruta que había pedido, para volver ahí después.
-// Una pantalla pública lo hace con `useLoginRedirect`.
+// El carrito, que también se ve sin cuenta, lo pone en sus enlaces a Ingresar.
 
 type LoginState = { from: string; fromState: unknown };
 

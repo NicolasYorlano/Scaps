@@ -6,6 +6,7 @@ import SubmitButton from '../components/SubmitButton';
 import TextField from '../components/TextField';
 import { api } from '../lib/api';
 import { emailError, focusField } from '../lib/forms';
+import { returnPath } from '../lib/login-redirect';
 import { useApiAction } from '../hooks/useApi';
 import { useSessionStore, type AuthResult } from '../stores/session-store';
 
@@ -24,6 +25,7 @@ const FIELDS = ['nombre', 'apellido', 'email', 'password'] as const;
 export default function Registro() {
   // La ruta a la que volver, si la hay (ver login-redirect); también viaja a /login.
   const redirectState: unknown = useLocation().state;
+  const fromCheckout = returnPath(redirectState) === '/pedido';
   const setSession = useSessionStore((s) => s.setSession);
   const [nombre, setNombre] = useState('');
   const [apellido, setApellido] = useState('');
@@ -39,6 +41,8 @@ export default function Registro() {
   );
 
   useEffect(() => {
+    // La SPA no vuelve sola arriba al cambiar de ruta: se llega, por ejemplo, desde el pie del login.
+    window.scrollTo(0, 0);
     document.title = 'Crear cuenta | Scaps';
     return () => {
       document.title = 'Scaps';
@@ -86,6 +90,12 @@ export default function Registro() {
     <main className="flex flex-1 items-center justify-center bg-scaps-canvas px-6 py-12 lg:px-12">
       <div className="w-full max-w-110 rounded-scaps border border-scaps-border bg-scaps-card p-6 sm:p-8">
         <h1 className="font-display text-heading text-scaps-text">Crear cuenta</h1>
+        {/* Por qué está acá quien tocó Finalizar compra. */}
+        {fromCheckout && (
+          <p className="mt-3 text-sm text-pretty text-scaps-text-secondary">
+            Creá tu cuenta para finalizar tu compra. Tu carrito queda guardado.
+          </p>
+        )}
 
         {/* noValidate: los avisos los da el formulario, no el globo del navegador. */}
         <form noValidate className="mt-6 flex flex-col gap-4" onSubmit={(e) => void handleSubmit(e)}>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
+import { loginState } from '../lib/login-redirect';
 import { useCartStatus, useCartUnitCount } from '../stores/cart-store';
 import { useSessionStore } from '../stores/session-store';
 import CartIcon from './CartIcon';
@@ -18,8 +19,10 @@ function NavLinks({ onNavigate, showName }: { onNavigate: () => void; showName: 
   const status = useSessionStore((s) => s.status);
   const user = useSessionStore((s) => s.user);
   const clearSession = useSessionStore((s) => s.clearSession);
-  // Entre /login y /registro viaja la ruta a la que volver (ver login-redirect).
-  const redirectState: unknown = useLocation().state;
+  // La ruta a la que volver después de ingresar (ver login-redirect): el carrito, o la que ya
+  // viaja entre /login y /registro.
+  const location = useLocation();
+  const redirectState: unknown = location.pathname === '/carrito' ? loginState(location) : location.state;
 
   return (
     <>
@@ -88,8 +91,8 @@ function NavLinks({ onNavigate, showName }: { onNavigate: () => void; showName: 
   );
 }
 
-// Va solo con sesión. Sin texto: el número va en el aria-label, porque el
-// globito solo no lo anuncia un lector de pantalla.
+// Sin texto: el número va en el aria-label, porque el globito solo no lo
+// anuncia un lector de pantalla.
 function CartLink({ onNavigate, className = '' }: { onNavigate: () => void; className?: string }) {
   const units = useCartUnitCount();
   // Hasta que el carrito carga, o si la carga falló, no se sabe cuántas hay: no se afirma un 0.
@@ -138,7 +141,6 @@ export default function Navbar() {
   const userName = useSessionStore((s) =>
     s.status === 'authenticated' ? s.user?.nombre : undefined,
   );
-  const hasSession = userName !== undefined;
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
 
@@ -169,13 +171,11 @@ export default function Navbar() {
 
         <ul className="hidden items-center gap-6 md:flex">
           <NavLinks onNavigate={closeMenu} showName />
-          {/* Al final, después de Cerrar sesión. El margen negativo deja el ícono a ras del
+          {/* Al final, después de la cuenta. El margen negativo deja el ícono a ras del
               borde, como las rayitas del menú en el celular. */}
-          {hasSession && (
-            <li>
-              <CartLink onNavigate={closeMenu} className="-mx-3" />
-            </li>
-          )}
+          <li>
+            <CartLink onNavigate={closeMenu} className="-mx-3" />
+          </li>
         </ul>
 
         {/* Con el menú cerrado, el nombre a la vista es la única señal de que hay sesión. */}
@@ -189,7 +189,7 @@ export default function Navbar() {
             </span>
           )}
           {/* En la barra y no en el menú: el número se ve sin abrir nada. */}
-          {hasSession && <CartLink onNavigate={closeMenu} />}
+          <CartLink onNavigate={closeMenu} />
           <button
             ref={menuButtonRef}
             type="button"

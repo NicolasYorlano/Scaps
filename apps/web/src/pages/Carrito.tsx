@@ -1,23 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
-import {Link, NavigationType, useNavigate, useNavigationType} from 'react-router';
+import {Link, NavigationType, useLocation, useNavigate, useNavigationType} from 'react-router';
 import CartIcon from '../components/CartIcon';
 import FormAlert from '../components/FormAlert';
 import LineNotice from '../components/LineNotice';
 import ProductImage from '../components/ProductImage';
 import QuantitySelector from '../components/QuantitySelector';
 import RelatedProducts from '../components/RelatedProducts';
+import SavedItemsNotice from '../components/SavedItemsNotice';
 import SoldOutBadge from '../components/SoldOutBadge';
 import { useCartRefresh } from '../hooks/useCartRefresh';
 import { sentence, toApiError } from '../lib/api';
 import { exceedsStock, isCheckoutReady, isSoldOut } from '../lib/cart';
 import { formatPrice } from '../lib/format-price';
 import { focusField } from '../lib/forms';
+import { loginState } from '../lib/login-redirect';
 import { useCartStatus, useCartStore, useCartUnitCount } from '../stores/cart-store';
+import { useSessionStore } from '../stores/session-store';
 import type { CartItem } from '../types/cart';
 
 const TITLE_ID = 'cart-title';
 const EMPTY_TITLE_ID = 'cart-empty-title';
 const CHECKOUT_REASON_ID = 'cart-checkout-reason';
+
+// Hasta cuánto después del primero un clic cuenta como el segundo de un doble clic.
+const DOUBLE_CLICK_MS = 500;
 
 const pageClassName = 'flex flex-1 flex-col bg-scaps-canvas px-6 py-8 lg:px-12 lg:py-12';
 // Centrada, con el mismo ancho que la ficha.
@@ -93,6 +99,8 @@ function useLineChanges() {
   // La línea que se está quitando y en qué lugar estaba: al irse, el foco pasa a la que queda en ese lugar.
   // También la que desaparece por un 404 en un cambio de cantidad.
   const leaving = useRef<{ itemId: string; index: number } | null>(null);
+  // El último Quitar que se tocó: en qué lugar y cuándo.
+  const lastRemoval = useRef<{ index: number; at: number } | null>(null);
   const cart = useCartStore((s) => s.cart);
 
   useEffect(() => {
@@ -174,6 +182,10 @@ function useLineChanges() {
   function remove(item: CartItem, index: number) {
     const key = `remove:${item.id}`;
     if (inFlight.current.has(key)) return;
+    // Un doble clic: si la API contestó entre los dos, el segundo cae en la línea que subió a ese lugar.
+    const now = Date.now();
+    if (lastRemoval.current?.index === index && now - lastRemoval.current.at < DOUBLE_CLICK_MS) return;
+    lastRemoval.current = { index, at: now };
 
     setFailure(null);
     // Un cambio de cantidad que estaba esperando ya no importa.
@@ -536,13 +548,18 @@ function CartSkeleton() {
   );
 }
 
-/** Pantalla del carrito. La ruta está protegida: sin sesión manda al login y, al ingresar, vuelve. */
+/** Pantalla del carrito, el de la cuenta o el de un visitante. Finalizar compra pide la cuenta: /pedido está protegida. */
 export default function Carrito() {
   const cart = useCartStore((s) => s.cart);
   const status = useCartStatus();
   const loadError = useCartStore((s) => s.error);
   const units = useCartUnitCount();
+  const isGuest = useSessionStore((s) => s.status === 'anonymous');
+  const sessionExpired = useSessionStore((s) => s.expired);
 
+  const location = useLocation();
+  // Al ingresar desde acá, vuelve acá.
+  const loginLinkState = loginState(location);
   const navigate = useNavigate();
   const navigationType = useNavigationType();
   const { drafts, removing, failure, announcement, setQuantity, remove, settle } = useLineChanges();
@@ -603,7 +620,8 @@ export default function Carrito() {
     // Antes de pasar se vuelve a pedir: el stock o un precio pudieron cambiar por otro lado.
     if (settled) await useCartStore.getState().load();
     // Mientras esperaba, la persona se fue a otra pantalla: no se la saca de ahí.
-    if (!mounted.current) return;
+    // La dirección se mira aparte: cambia al instante, y en un celular lento esta pantalla tarda en cerrarse.
+    if (!mounted.current || window.location.pathname !== location.pathname) return;
     setFinishing(false);
     const { cart: latest, error } = useCartStore.getState();
     // Si algún cambio falló, se queda acá: el aviso de la línea dice qué pasó.
@@ -649,6 +667,18 @@ export default function Carrito() {
           </div>
         )}
 
+        {/* La sesión venció y después agregó algo: esto no es todo su carrito. */}
+        {isGuest && sessionExpired && (loading || items.length > 0) && (
+          <p className="mt-6 rounded-scaps border border-scaps-border-input bg-scaps-card-highlight px-3.5 py-3 text-sm text-scaps-text">
+            Tu sesión venció.{' '}
+            <Link to="/login" state={loginLinkState} className={textButtonClassName}>
+              Ingresá
+            </Link>{' '}
+            para ver también lo que ya tenías.
+          </p>
+        )}
+        {items.length > 0 && <SavedItemsNotice className="mt-6" />}
+
         {loading ? (
           <CartSkeleton />
         ) : failed ? (
@@ -676,6 +706,15 @@ export default function Carrito() {
             <Link to="/catalogo" className={`mt-2 ${primaryButtonClassName}`}>
               Ver catálogo
             </Link>
+            {isGuest && (
+              <p className="text-sm text-scaps-text-secondary">
+                ¿Ya tenés cuenta?{' '}
+                <Link to="/login" state={loginLinkState} className={textButtonClassName}>
+                  Ingresá
+                </Link>{' '}
+                para ver tu carrito.
+              </p>
+            )}
           </section>
         ) : (
           <div className={layoutClassName}>

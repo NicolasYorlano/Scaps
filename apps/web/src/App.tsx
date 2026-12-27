@@ -66,7 +66,7 @@ export default function App() {
             <Route
               path="/carrito"
               element={
-                <RequireAuth showWhileChecking>
+                <RequireAuth showWhileChecking allowGuest>
                   <Carrito />
                 </RequireAuth>
               }

@@ -1,23 +1,30 @@
 import { create } from 'zustand';
 import { api, ApiError, toApiError } from '../lib/api';
+import { guestCart, hasGuestItems, mergeGuestCart } from '../lib/guest-cart';
 import type { Cart } from '../types/cart';
 import { useSessionStore } from './session-store';
 
-// Única fuente de verdad del carrito en el frontend. Cada endpoint devuelve el
-// carrito completo, así que cada acción reemplaza el estado con la respuesta:
-// acá no se recalcula nada.
+// Única fuente de verdad del carrito en el frontend, con sesión o sin ella. Cada
+// pedido devuelve el carrito completo, así que cada acción reemplaza el estado con
+// la respuesta: acá no se recalcula nada.
+//
+// Con sesión, el carrito es el de la cuenta. Sin sesión, el del visitante, que vive
+// en el navegador (lib/guest-cart) y pasa a la cuenta al ingresar.
 //
 // Carga y se vacía solo, suscripto al store de sesión (abajo de todo). Las
 // pantallas leen, mutan y llaman a load() para reintentar o ponerse al día.
 
 type CartStatus =
-  | 'idle' // sin sesión, o todavía no se pidió
+  | 'idle' // se está verificando la sesión: no se sabe de quién es
   | 'loading' // primera carga en curso: no hay carrito para mostrar
   | 'ready'
   | 'error'; // falló la primera carga: va el error con Reintentar
 
 /** Respuesta de POST /cart/purchase: lo que se descontó y el carrito, ya vacío. */
 type PurchaseResponse = { compra: Cart; carrito: Cart };
+
+/** Lo que cambia en el store cuando un pedido sale bien. */
+type CartUpdate = { cart: Cart; accountHadMore?: boolean };
 
 type CartStore = {
   cart: Cart | null;
@@ -26,20 +33,21 @@ type CartStore = {
   error: ApiError | null;
   /** Cuándo llegó el último carrito, de un GET o de un cambio. */
   syncedAt: number;
-  /** GET /cart. Con un carrito ya cargado (volver a pedirlo después de un 409)
+  /** Al ingresar, la cuenta tenía más que lo que el visitante veía: las pantallas lo avisan hasta el primer cambio. */
+  accountHadMore: boolean;
+  /** Pide el carrito. Con uno ya cargado (volver a pedirlo después de un 409)
    * lo deja a la vista mientras llega el nuevo. */
   load: () => Promise<void>;
-  /** POST /cart/items: suma a la cantidad que ya había. */
+  /** Suma a la cantidad que ya había. */
   addItem: (productId: string, quantity: number) => Promise<void>;
-  /** PATCH /cart/items/:id: reemplaza la cantidad, no suma. */
+  /** Reemplaza la cantidad, no suma. */
   updateItem: (itemId: string, quantity: number) => Promise<void>;
-  /** DELETE /cart/items/:id. */
   removeItem: (itemId: string) => Promise<void>;
   /** POST /cart/purchase, la compra simulada: deja el carrito vacío y devuelve lo que se compró. */
   purchase: () => Promise<Cart>;
   /** Para las pantallas que lo muestran: lo vuelve a pedir si la copia tiene más de `maxAge` ms. */
   refresh: (maxAge?: number) => void;
-  /** Vuelve al estado sin sesión. */
+  /** Se vacía, para el dueño que sigue. */
   reset: () => void;
 };
 
@@ -58,15 +66,36 @@ function enqueue<T>(task: () => Promise<T>): Promise<T> {
   return result;
 }
 
+function isAuthenticated(): boolean {
+  return useSessionStore.getState().status === 'authenticated';
+}
+
+/** Los cambios del carrito de la cuenta. `guestCart` tiene los mismos, para el del visitante. */
+const accountCart = {
+  add: (productId: string, quantity: number) =>
+    api.post<Cart>('/cart/items', { producto_id: productId, cantidad: quantity }),
+  update: (itemId: string, quantity: number) => api.patch<Cart>(`/cart/items/${itemId}`, { cantidad: quantity }),
+  remove: (itemId: string) => api.delete<Cart>(`/cart/items/${itemId}`),
+};
+
+/** Si quedó algo del visitante, primero pasa a la cuenta: esa respuesta ya trae el carrito. */
+async function loadAccountCart(): Promise<CartUpdate> {
+  return (await mergeGuestCart()) ?? { cart: await api.get<Cart>('/cart') };
+}
+
+async function loadGuestCart(): Promise<CartUpdate> {
+  return { cart: await guestCart.load() };
+}
+
 export const useCartStore = create<CartStore>((set, get) => {
   /** Corre un pedido que devuelve el carrito y aplica la respuesta. Devuelve el error, o null. */
-  async function run(request: () => Promise<Cart>): Promise<ApiError | null> {
+  async function run(request: () => Promise<CartUpdate>): Promise<ApiError | null> {
     const ownSession = session;
 
     try {
-      const cart = await request();
+      const update = await request();
       if (ownSession === session) {
-        set({ cart, status: 'ready', error: null, syncedAt: Date.now() });
+        set({ ...update, status: 'ready', error: null, syncedAt: Date.now() });
       }
       return null;
     } catch (error) {
@@ -79,16 +108,18 @@ export const useCartStore = create<CartStore>((set, get) => {
     }
   }
 
-  function mutate(request: () => Promise<Cart>): Promise<void> {
+  function mutate(request: (source: typeof accountCart) => Promise<Cart>): Promise<void> {
     const ownSession = session;
+    const source = isAuthenticated() ? accountCart : guestCart;
 
     return enqueue(async () => {
       // Cerró sesión mientras esperaba su turno: ya no se manda.
       // Rechaza, para que quien la pidió no la dé por hecha.
-      if (ownSession !== session) {
+      // El cambio de un visitante que ingresó sí sigue: pasa a la cuenta con el resto.
+      if (source === accountCart && ownSession !== session) {
         throw new ApiError(401, ['Tu sesión se cerró. Ingresá de nuevo.']);
       }
-      const error = await run(request);
+      const error = await run(async () => ({ cart: await request(source), accountHadMore: false }));
       // El 409 o el 404 los muestra la pantalla, con el mensaje del backend.
       if (error) throw error;
     });
@@ -99,18 +130,20 @@ export const useCartStore = create<CartStore>((set, get) => {
     status: 'idle',
     error: null,
     syncedAt: 0,
+    accountHadMore: false,
 
     load: () => {
-      // Solo con sesión: sin ella, GET /cart da 401.
-      if (useSessionStore.getState().status !== 'authenticated') return Promise.resolve();
+      // Todavía no se sabe de quién es: cuando se sepa, lo pide la suscripción.
+      if (useSessionStore.getState().status === 'checking') return Promise.resolve();
       // Con la fila única, el que ya está pedido sale después del último cambio: sirve igual.
       if (pendingLoad) return pendingLoad;
       const ownSession = session;
+      const request = isAuthenticated() ? loadAccountCart : loadGuestCart;
       if (get().cart === null) set({ status: 'loading', error: null });
 
       const pending = enqueue(async () => {
         if (ownSession !== session) return;
-        const error = await run(() => api.get<Cart>('/cart'));
+        const error = await run(request);
         // Cerró sesión (o venció) mientras tanto: el carrito ya quedó vacío.
         if (error === null || ownSession !== session) return;
         // Si ya había un carrito, queda a la vista: el error no lo borra.
@@ -123,13 +156,11 @@ export const useCartStore = create<CartStore>((set, get) => {
       return pending;
     },
 
-    addItem: (productId, quantity) =>
-      mutate(() => api.post<Cart>('/cart/items', { producto_id: productId, cantidad: quantity })),
+    addItem: (productId, quantity) => mutate((source) => source.add(productId, quantity)),
 
-    updateItem: (itemId, quantity) =>
-      mutate(() => api.patch<Cart>(`/cart/items/${itemId}`, { cantidad: quantity })),
+    updateItem: (itemId, quantity) => mutate((source) => source.update(itemId, quantity)),
 
-    removeItem: (itemId) => mutate(() => api.delete<Cart>(`/cart/items/${itemId}`)),
+    removeItem: (itemId) => mutate((source) => source.remove(itemId)),
 
     purchase: () => {
       const ownSession = session;
@@ -141,22 +172,22 @@ export const useCartStore = create<CartStore>((set, get) => {
         }
         // Un solo pedido: run() deja en el store el carrito vacío, y la compra va a quien la pidió.
         const response = api.post<PurchaseResponse>('/cart/purchase');
-        const error = await run(() => response.then(({ carrito }) => carrito));
+        const error = await run(async () => ({ cart: (await response).carrito, accountHadMore: false }));
         if (error) throw error;
         return (await response).compra;
       });
     },
 
     refresh: (maxAge = 0) => {
-      if (Date.now() - get().syncedAt >= maxAge) void get().load();
+      // Si al ingresar falló el paso a la cuenta, a la copia le falta lo del visitante: no sirve aunque sea nueva.
+      const incomplete = isAuthenticated() && hasGuestItems();
+      if (incomplete || Date.now() - get().syncedAt >= maxAge) void get().load();
     },
 
     reset: () => {
       session++;
-      // La sesión nueva no espera a los pedidos de la anterior.
-      queue = Promise.resolve();
       pendingLoad = null;
-      set({ cart: null, status: 'idle', error: null, syncedAt: 0 });
+      set({ cart: null, status: 'idle', error: null, syncedAt: 0, accountHadMore: false });
     },
   };
 });
@@ -171,20 +202,19 @@ export function useCartUnitCount(): number {
   return useCartStore((s) => countUnits(s.cart));
 }
 
-/** Para las pantallas: `idle` cuenta como cargando, porque con sesión no llega a dibujarse. */
+/** Para las pantallas: `idle` cuenta como cargando, porque el carrito se pide apenas se sabe de quién es. */
 export function useCartStatus(): Exclude<CartStatus, 'idle'> {
   return useCartStore((s) => (s.status === 'idle' ? 'loading' : s.status));
 }
 
 /**
- * Se cumple cuando ya se sabe si hay sesión y, con sesión, el carrito terminó
- * de cargar (bien o mal). Un clic que llega antes espera esto en vez de perderse.
+ * Se cumple cuando ya se sabe si hay sesión y el carrito terminó de cargar (bien
+ * o mal). Un clic que llega antes espera esto en vez de perderse.
  */
 export function cartSettled(): Promise<void> {
   const settled = () => {
-    const session = useSessionStore.getState().status;
     const cart = useCartStore.getState().status;
-    return session === 'anonymous' || (session === 'authenticated' && (cart === 'ready' || cart === 'error'));
+    return useSessionStore.getState().status !== 'checking' && (cart === 'ready' || cart === 'error');
   };
   if (settled()) return Promise.resolve();
 
@@ -199,19 +229,30 @@ export function cartSettled(): Promise<void> {
   });
 }
 
-// Cuando aparece un usuario, carga; cuando se va, se vacía. Cubre el arranque
+/** De quién es el carrito: de un usuario o del visitante. Mientras se verifica la sesión, no se sabe. */
+function ownerOf({ status, user }: { status: string; user: { id: string } | null }): string | null {
+  return status === 'checking' ? null : (user?.id ?? 'guest');
+}
+
+// Cuando cambia de quién es, se vacía y carga el del dueño nuevo. Cubre el arranque
 // (hydrate() pone el usuario recién después de que /auth/me confirma el token),
 // el login, el registro, el cierre de sesión y el 401 sin tocarlos uno por uno.
 // Va a nivel módulo y no en un efecto, así StrictMode no lo duplica.
 const unsubscribe = useSessionStore.subscribe((current, previous) => {
-  if (current.user?.id === previous.user?.id) return;
+  const owner = ownerOf(current);
+  if (owner === ownerOf(previous)) return;
+
+  // Lo que dejó viajando una cuenta que se cerró no se espera. Lo de un visitante
+  // que ingresa sí: tiene que quedar guardado antes de pasar a la cuenta.
+  if (previous.status === 'authenticated') queue = Promise.resolve();
 
   const cartStore = useCartStore.getState();
   cartStore.reset();
-  if (current.status === 'authenticated' && current.user) void cartStore.load();
+  if (owner !== null) void cartStore.load();
 });
 
-// En desarrollo, al guardar este archivo el módulo se evalúa de nuevo con la
-// sesión ya iniciada: la copia vieja suelta su suscripción y la nueva carga.
+// En desarrollo, al guardar este archivo el módulo se evalúa de nuevo: la copia
+// vieja suelta su suscripción.
 import.meta.hot?.dispose(unsubscribe);
-if (useSessionStore.getState().status === 'authenticated') void useCartStore.getState().load();
+// El primero, si ya se sabe de quién es: sin token guardado, el del visitante.
+void useCartStore.getState().load();

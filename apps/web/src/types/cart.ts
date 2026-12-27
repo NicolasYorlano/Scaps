@@ -5,6 +5,7 @@ import type { ProductCard } from './product';
 export type CartProduct = Omit<ProductCard, 'destacado'>;
 
 export interface CartItem {
+  /** El de la línea; en el carrito de un visitante, el del producto. */
   id: string;
   producto: CartProduct;
   cantidad: number;
@@ -12,11 +13,9 @@ export interface CartItem {
   subtotal: string;
 }
 
-/** Lo que devuelven los cuatro endpoints del carrito: siempre el carrito completo. */
+/** El carrito completo, que es lo que devuelve cada endpoint. Solo lo que usa el front: el de un visitante no tiene más. */
 export interface Cart {
-  id: string;
   /** Ordenados por nombre del producto; los dados de baja no llegan. */
   items: CartItem[];
   total: string;
-  actualizado_en: string; // ISO 8601
 }
