@@ -67,7 +67,7 @@ export function productFieldsInput(initial?: Partial<ProductFieldsValues>): Prod
 type StockResult = { value: number; error: null } | { value: null; error: string };
 
 /** Un entero de 0 a 1.000.000. Los puntos, si los hay, separan miles como en el precio: 1.000 es mil y 1.0 es un error. */
-function parseStockInput(input: string): StockResult {
+export function parseStockInput(input: string): StockResult {
   const clean = input.replace(/\s/g, '');
   if (clean === '') return { value: null, error: 'Ingresá el stock' };
   if (clean.startsWith('-')) return { value: null, error: 'El stock no puede ser negativo' };

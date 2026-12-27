@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { NavigationType, useLocation, useNavigationType } from 'react-router';
 import { focusField } from '../lib/forms';
 
@@ -7,12 +7,17 @@ export function usePanelPage(title: string): void {
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
 
-  useEffect(() => {
+  const onOpen = useEffectEvent(() => {
     // La SPA no vuelve sola arriba al cambiar de ruta.
     window.scrollTo(0, 0);
     // preventScroll: el contenedor es más alto que la pantalla y enfocarlo correría la página.
     if (navigationType !== NavigationType.Pop) focusField('contenido', { preventScroll: true });
-  }, [pathname, navigationType]);
+  });
+
+  // Solo con otra ruta: en el listado, buscar también navega, y el foco se iría del campo a mitad de una palabra.
+  useEffect(() => {
+    onOpen();
+  }, [pathname]);
 
   useEffect(() => {
     document.title = `${title} | Scaps`;

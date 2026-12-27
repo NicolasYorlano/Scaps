@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import FileField from '../components/FileField';
 import FormAlert from '../components/FormAlert';
 import GalleryEditor from '../components/GalleryEditor';
@@ -9,6 +9,7 @@ import SubmitButton from '../components/SubmitButton';
 import { useApiAction, useApiQuery } from '../hooks/useApi';
 import { usePanelPage } from '../hooks/usePanelPage';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
+import { adminListPath, rememberEdited } from '../lib/admin-list';
 import { api, sentence, toApiError } from '../lib/api';
 import { focusField } from '../lib/forms';
 import {
@@ -22,8 +23,6 @@ import type { ProductDetail } from '../types/product';
 
 const MODEL_ID = 'product-modelo';
 const CONTENT_ID = 'contenido';
-
-const PANEL_PATH = '/admin';
 
 const pageClassName = 'flex flex-1 justify-center bg-scaps-canvas px-6 py-8 lg:px-12 lg:py-12';
 // No encontrado y error: el mensaje centrado, como en la ficha.
@@ -66,12 +65,14 @@ function changedFields(values: ProductFieldsValues, saved: ProductDetail): Updat
 
 type FormProps = {
   product: ProductDetail;
+  /** El listado, como estaba al salir. */
+  listPath: string;
   /** Lo que devolvió el guardado: la pantalla actualiza el título de la pestaña. */
   onSaved: (product: ProductDetail) => void;
 };
 
 /** El formulario, con el producto ya cargado: arranca con sus valores. */
-function EditForm({ product, onSaved }: FormProps) {
+function EditForm({ product, listPath, onSaved }: FormProps) {
   // Lo último guardado: contra esto se compara lo escrito. Al guardar, pasa a ser lo que devuelve el PATCH.
   const [saved, setSaved] = useState(product);
   const [fields, setFields] = useState<ProductFieldsInput>(() => productFieldsInput(product));
@@ -169,7 +170,7 @@ function EditForm({ product, onSaved }: FormProps) {
 
   return (
     <div className={cardClassName}>
-      <Link to={PANEL_PATH} className={`${backLinkClassName} self-start`}>
+      <Link to={listPath} className={`${backLinkClassName} self-start`}>
         Volver al panel
       </Link>
 
@@ -177,7 +178,7 @@ function EditForm({ product, onSaved }: FormProps) {
       <h1 className="mt-2 font-display text-heading wrap-break-word text-scaps-text">{saved.nombre}</h1>
       <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-scaps-text-secondary">
         <span className="sr-only">Estado: </span>
-        {saved.activo ? <span>Activo</span> : <span className={inactiveBadgeClassName}>Inactivo</span>}
+        {saved.activo ? <span>A la venta</span> : <span className={inactiveBadgeClassName}>De baja</span>}
         {saved.destacado && <span className={featuredBadgeClassName}>Destacado</span>}
       </p>
       <div className="mt-4 flex flex-col gap-1">
@@ -216,7 +217,7 @@ function EditForm({ product, onSaved }: FormProps) {
         {alertMessages && <FormAlert messages={alertMessages} />}
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-          <SubmitButton loading={saving} loadingLabel={progress ?? ''} disabled={!dirty}>
+          <SubmitButton filled loading={saving} loadingLabel={progress ?? ''} disabled={!dirty}>
             Guardar cambios
           </SubmitButton>
           {/* Siempre montado: un lector de pantalla anuncia que se guardó. Al volver a editar, se va. */}
@@ -249,6 +250,11 @@ export function EditarProductoSkeleton() {
 /** Edición de un producto, activo o inactivo. La ruta está protegida con RequireAdmin. */
 export default function EditarProducto() {
   const { id = '' } = useParams<{ id: string }>();
+  const listPath = adminListPath(useLocation().state);
+
+  // Al volver, su fila queda a la vista.
+  useEffect(() => rememberEdited(id), [id]);
+
   // La ruta de admin: trae también los inactivos.
   const { data, error, loading, reload } = useApiQuery<ProductDetail>(`/admin/products/${encodeURIComponent(id)}`);
 
@@ -278,7 +284,7 @@ export default function EditarProducto() {
       ) : notFound ? (
         <>
           <h1 className="font-display text-heading text-scaps-text">Producto no encontrado</h1>
-          <Link to={PANEL_PATH} className={backLinkClassName}>
+          <Link to={listPath} className={backLinkClassName}>
             Volver al panel
           </Link>
         </>
@@ -293,7 +299,7 @@ export default function EditarProducto() {
         </>
       ) : (
         // Por id: otro producto arranca de cero; volver a pedir el mismo no pisa lo que se está editando.
-        <EditForm key={data.id} product={data} onSaved={setSaved} />
+        <EditForm key={data.id} product={data} listPath={listPath} onSaved={setSaved} />
       )}
     </main>
   );

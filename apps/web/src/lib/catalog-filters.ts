@@ -20,14 +20,14 @@ export interface CatalogFilters {
   inStock: boolean;
 }
 
-const DEFAULT_SORT: CatalogSort = 'recientes';
+export const DEFAULT_SORT: CatalogSort = 'recientes';
 
 // Topes de la API: pasarlos es un 400.
 export const SEARCH_MAX_LENGTH = 100;
 const PRICE_MAX_DIGITS = 8;
 const PRICE_PATTERN = /^\d{1,8}$/;
 
-function isSort(value: string | null): value is CatalogSort {
+export function isSort(value: string | null): value is CatalogSort {
   return SORT_OPTIONS.some((option) => option.value === value);
 }
 

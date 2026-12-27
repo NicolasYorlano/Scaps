@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import FileField from '../components/FileField';
 import FormAlert from '../components/FormAlert';
 import ProductFields from '../components/ProductFields';
@@ -10,12 +10,13 @@ import TextField from '../components/TextField';
 import { useApiAction } from '../hooks/useApi';
 import { usePanelPage } from '../hooks/usePanelPage';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
+import { adminListPath } from '../lib/admin-list';
 import { api, sentence, toApiError } from '../lib/api';
 import { focusField } from '../lib/forms';
-import { panelNoticeState } from '../lib/panel-notice';
 import { MAX_ALT_LENGTH, MAX_IMAGES, altError } from '../lib/product-images';
 import { productFieldsInput, validateProductFields, type ProductFieldsInput } from '../lib/product-fields';
 import { uploadImage, uploadModel } from '../lib/uploads';
+import { useToastStore } from '../stores/toast-store';
 import type { ProductDetail } from '../types/product';
 
 const MODEL_ID = 'product-modelo';
@@ -87,6 +88,7 @@ export function NuevoProductoSkeleton() {
 /** Alta de un producto completo: datos, modelo 3D e imágenes, con un solo POST /products. */
 export default function NuevoProducto() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [fields, setFields] = useState<ProductFieldsInput>(() => productFieldsInput());
   const [model, setModel] = useState<PickedModel | null>(null);
   const [images, setImages] = useState<PickedImage[]>([]);
@@ -240,7 +242,11 @@ export default function NuevoProducto() {
       if (!mounted.current) return;
       if (product) {
         unsaved.allowLeave();
-        void navigate(PANEL_PATH, { state: panelNoticeState('Producto creado') });
+        void navigate(PANEL_PATH);
+        useToastStore.getState().show({
+          message: `${product.nombre} ya está a la venta`,
+          link: { to: `/producto/${product.slug}`, label: 'Ver en la tienda' },
+        });
       } else {
         setCreateFailed(true);
       }
@@ -346,10 +352,10 @@ export default function NuevoProducto() {
           {alertMessages && <FormAlert messages={alertMessages} />}
 
           <div className="flex flex-col gap-3 sm:flex-row">
-            <SubmitButton loading={saving} loadingLabel={progress ?? ''}>
+            <SubmitButton filled loading={saving} loadingLabel={progress ?? ''}>
               Crear producto
             </SubmitButton>
-            <Link to={PANEL_PATH} aria-disabled={saving} onClick={handleCancel} className={cancelClassName}>
+            <Link to={adminListPath(location.state)} aria-disabled={saving} onClick={handleCancel} className={cancelClassName}>
               Cancelar
             </Link>
           </div>
