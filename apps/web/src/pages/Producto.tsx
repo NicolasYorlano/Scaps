@@ -7,6 +7,7 @@ import ProductImage from '../components/ProductImage';
 import PurchaseBlock from '../components/PurchaseBlock';
 import RelatedProducts from '../components/RelatedProducts';
 import { useApiQuery } from '../hooks/useApi';
+import { useCartRefresh } from '../hooks/useCartRefresh';
 import { useRotateHint } from '../hooks/useRotateHint';
 import { useSwipe } from '../hooks/useSwipe';
 import { catalogPath } from '../lib/catalog-return';
@@ -473,6 +474,8 @@ export default function Producto() {
   const navigationType = useNavigationType();
   // keep: una ficha ya vista aparece al instante, mientras se vuelve a pedir.
   const { data, error, loading, reload } = useApiQuery<ProductDetail>(`/products/${encodeURIComponent(slug)}`, { keep: true });
+  // El tope para agregar depende de lo que ya hay en el carrito: pudo cambiar en otra pestaña.
+  useCartRefresh();
 
   // La API tiene rutas propias bajo /products (featured): si devuelve otro producto que el pedido, no hay ficha.
   const product = data?.slug === slug ? data : null;

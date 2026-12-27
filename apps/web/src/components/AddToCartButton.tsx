@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import AlertIcon from './AlertIcon';
 import { useLoginRedirect } from '../hooks/useLoginRedirect';
-import { ApiError, sentence } from '../lib/api';
+import { api, ApiError, sentence, toApiError } from '../lib/api';
 import { findCartItem, getAvailableToAdd } from '../lib/cart';
 import { cartSettled, useCartStatus, useCartStore } from '../stores/cart-store';
 import { useSessionStore } from '../stores/session-store';
-import type { ProductCard } from '../types/product';
+import type { ProductCard, ProductDetail } from '../types/product';
 
 // Lo que dura el aviso ("Agregado" o el motivo del fallo) antes de volver al texto de siempre.
 // Mientras tanto el botón no suma: un doble clic no agrega dos sin querer.
@@ -40,8 +40,18 @@ type Props = {
   onStockLearned: (stock: number) => void;
 };
 
+/** El stock de este momento, o null si no se pudo saber. Dado de baja cuenta como 0. */
+async function fetchStock(slug: string): Promise<number | null> {
+  try {
+    const { stock } = await api.get<ProductDetail>(`/products/${encodeURIComponent(slug)}`);
+    return stock;
+  } catch (e) {
+    return toApiError(e).status === 404 ? 0 : null;
+  }
+}
+
 /** El aviso de un fallo: corto en el botón, completo para un lector de pantalla. */
-function failure(error: unknown, name: string): Feedback {
+function failure(error: unknown, name: string, noneLeft: boolean): Feedback {
   const apiError = error instanceof ApiError ? error : null;
   let label = 'No se pudo agregar';
   let reason = apiError?.message ?? 'Ocurrió un error inesperado.';
@@ -49,7 +59,7 @@ function failure(error: unknown, name: string): Feedback {
   if (apiError?.status === 401) {
     label = 'Ingresá de nuevo';
     reason = 'Tu sesión venció. Ingresá de nuevo para agregar al carrito.';
-  } else if (apiError?.status === 409) {
+  } else if (apiError?.status === 409 && noneLeft) {
     label = 'No hay más unidades';
   } else if (apiError?.status === 404) {
     label = 'Ya no está a la venta';
@@ -93,17 +103,17 @@ export default function AddToCartButton({ product, stock, soldOutId, onStockLear
     timer.current = window.setTimeout(() => setFeedback(null), FEEDBACK_MS);
   }
 
-  // Un 409 o un 404 no recargan la grilla (se perderían las tandas de Cargar más): se pide
-  // el carrito, que pudo cambiar en otra pestaña, y la card aprende el stock de este producto.
-  async function learnAfterFailure(status: number) {
-    await useCartStore.getState().load();
-    if (status === 404) {
-      onStockLearned(0); // dado de baja: la card queda como sin stock
-      return;
-    }
-    // 409: no entra ni una más, así que el stock no pasa de lo que ya está adentro.
-    const item = findCartItem(product.id, useCartStore.getState().cart);
-    onStockLearned(item ? Math.min(item.producto.stock, item.cantidad) : 0);
+  // Un 409 o un 404 no recargan la grilla (se perderían las tandas de Cargar más): se piden el
+  // carrito, que pudo cambiar en otra pestaña, y el stock de este producto, que la card aprende.
+  // Devuelve si ya no entra ni una más: un 409 también llega cuando se cruzan dos cambios.
+  async function learnAfterFailure(status: number): Promise<boolean> {
+    const [currentStock] = await Promise.all([
+      status === 404 ? 0 : fetchStock(product.slug), // 404: dado de baja, queda como sin stock
+      useCartStore.getState().load(),
+    ]);
+    if (currentStock === null) return false; // no se pudo saber: la card queda como estaba
+    onStockLearned(currentStock);
+    return getAvailableToAdd({ id: product.id, stock: currentStock }, useCartStore.getState().cart) <= 0;
   }
 
   async function handleClick() {
@@ -137,8 +147,9 @@ export default function AddToCartButton({ product, stock, soldOutId, onStockLear
       next = { kind: 'added', label: 'Agregado', announcement: `Agregaste ${product.nombre} al carrito.` };
     } catch (e) {
       // El contador del navbar no cambia: el carrito queda como estaba.
-      next = failure(e, product.nombre);
-      if (e instanceof ApiError && (e.status === 409 || e.status === 404)) void learnAfterFailure(e.status);
+      const { status } = toApiError(e);
+      const noneLeft = (status === 409 || status === 404) && (await learnAfterFailure(status));
+      next = failure(e, product.nombre, noneLeft);
     } finally {
       addingRef.current = false;
       setAdding(false);
