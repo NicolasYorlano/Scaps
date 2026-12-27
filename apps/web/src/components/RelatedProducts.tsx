@@ -17,12 +17,12 @@ type Props = {
   currentSlug?: string;
   /** Su nombre: otro producto con el mismo se ve igual y tampoco se recomienda. */
   currentName?: string;
-  /** Los que no se muestran: en el carrito, los que ya están adentro. */
-  excludeSlugs?: string[];
+  /** Los nombres que no se muestran: en el carrito, los de lo que ya está adentro. */
+  excludeNames?: string[];
 };
 
 /** Otros productos, al pie de la ficha. Si no hay ninguno o el pedido falla, no se muestra. */
-export default function RelatedProducts({currentSlug, currentName, excludeSlugs = []}: Props) {
+export default function RelatedProducts({currentSlug, currentName, excludeNames = []}: Props) {
   // keep: de una ficha a otra la lista es la misma y no se vuelve a esperar.
   const { data, loading: listLoading } = useApiQuery<Paginated<ProductCard>>(`/products?limit=${CANDIDATES}&en_stock=true`, { keep: true });
   // En la ficha, sin el nombre todavía no se sabe cuáles van: así ninguna card cambia después de aparecer.
@@ -34,7 +34,7 @@ export default function RelatedProducts({currentSlug, currentName, excludeSlugs 
   // Sin ficha (en el carrito) no hay desde dónde arrancar: quedan en el orden en que llegan.
   const next = candidates.findIndex((product) => product.slug === currentSlug) + 1;
   const products = [...candidates.slice(next), ...candidates.slice(0, next)]
-    .filter((product) => product.slug !== currentSlug && product.nombre !== currentName && !excludeSlugs.includes(product.slug))
+    .filter((product) => product.slug !== currentSlug && product.nombre !== currentName && !excludeNames.includes(product.nombre))
     .slice(0, MAX_RELATED);
 
   if (!loading && products.length === 0) return null;

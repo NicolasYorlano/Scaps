@@ -550,7 +550,16 @@ export default function Carrito() {
   // El resumen, para saber si ya se llegó a él. Hasta medirlo se asume que sí: la barra del celular no asoma de más.
   const [summaryNode, setSummaryNode] = useState<HTMLElement | null>(null);
   const [summaryReached, setSummaryReached] = useState(true);
+  // Si la pantalla sigue abierta: lo lee Finalizar compra después de esperar.
+  const mounted = useRef(false);
   useCartRefresh();
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!summaryNode) return;
@@ -593,6 +602,8 @@ export default function Carrito() {
     const settled = updating ? await settle() : true;
     // Antes de pasar se vuelve a pedir: el stock o un precio pudieron cambiar por otro lado.
     if (settled) await useCartStore.getState().load();
+    // Mientras esperaba, la persona se fue a otra pantalla: no se la saca de ahí.
+    if (!mounted.current) return;
     setFinishing(false);
     const { cart: latest, error } = useCartStore.getState();
     // Si algún cambio falló, se queda acá: el aviso de la línea dice qué pasó.
@@ -720,7 +731,7 @@ export default function Carrito() {
         )}
 
         {/* Recién con el carrito cargado: antes no se sabe cuáles dejar afuera. */}
-        {!loading && !failed && <RelatedProducts excludeSlugs={items.map((item) => item.producto.slug)} />}
+        {!loading && !failed && <RelatedProducts excludeNames={items.map((item) => item.producto.nombre)} />}
       </div>
     </main>
   );
