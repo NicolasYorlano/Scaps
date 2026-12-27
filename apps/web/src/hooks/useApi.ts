@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, toApiError, type ApiError } from '../lib/api';
 import { useSessionStore } from '../stores/session-store';
 
@@ -108,6 +108,39 @@ export function useApiQuery<T>(path: string, { keep = false }: QueryOptions = {}
   const data = current?.data ?? remembered;
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
+  // Lo que se está mirando, para refresh.
+  const live = useRef({ key, path });
+  useLayoutEffect(() => {
+    live.current = { key, path };
+  }, [key, path]);
+  const lastRefresh = useRef(0);
+
+  // Vuelve a pedir lo mismo sin vaciar la pantalla. Devuelve si se pudo: si no, queda lo que había.
+  const refresh = useCallback(() => {
+    async function run(): Promise<boolean> {
+      const id = ++lastRefresh.current;
+      const { key, path } = live.current;
+      // Dos seguidos pueden contestar al revés: vale el último. Y solo si se sigue mirando lo mismo.
+      const settle = (next: Pick<Result<T>, 'data' | 'error'>) => {
+        if (id === lastRefresh.current) setResult((prev) => (prev?.key === key ? { key, ...next } : prev));
+      };
+
+      try {
+        settle({ data: await api.get<T>(path), error: null });
+        return true;
+      } catch (e) {
+        const error = toApiError(e);
+        if (error.status === 401) onceAuthenticated(() => void run());
+        // Sin conexión o con el servidor caído no se sabe nada nuevo. Lo demás es una respuesta: ya no está.
+        const answered = error.status >= 400 && error.status < 500 && error.status !== 401;
+        if (answered) settle({ data: null, error });
+        return answered;
+      }
+    }
+
+    return run();
+  }, []);
+
   return {
     data,
     // Con algo guardado para mostrar, un fallo al volver a pedirlo no tapa la pantalla.
@@ -116,6 +149,7 @@ export function useApiQuery<T>(path: string, { keep = false }: QueryOptions = {}
     /** Lo último que llegó, aunque sea de otra ruta: sirve para no vaciar la pantalla mientras carga la nueva. */
     previousData: result?.data ?? null,
     reload,
+    refresh,
   };
 }
 

@@ -67,15 +67,18 @@ export default function SessionDialog({ email }: { email: string }) {
           </h2>
 
           {sessionError ? (
-            <div className="mt-6 flex flex-col gap-4">
-              <FormAlert messages={sessionError.messages} />
-              <button type="button" onClick={() => void useSessionStore.getState().hydrate()} className={retryClassName}>
-                Reintentar
-              </button>
-              <Link to="/" className={leaveClassName}>
-                Salir del panel
-              </Link>
-            </div>
+            <>
+              <p className="mt-3 text-sm leading-relaxed text-scaps-text-secondary">Lo que estabas haciendo sigue acá.</p>
+              <div className="mt-6 flex flex-col gap-4">
+                <FormAlert messages={sessionError.messages} />
+                <button type="button" onClick={() => void useSessionStore.getState().hydrate()} className={retryClassName}>
+                  Reintentar
+                </button>
+                <Link to="/" className={leaveClassName}>
+                  Salir del panel
+                </Link>
+              </div>
+            </>
           ) : (
             <>
               <p className="mt-3 text-sm leading-relaxed text-scaps-text-secondary">

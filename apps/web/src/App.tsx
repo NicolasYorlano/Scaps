@@ -3,7 +3,9 @@ import { Routes, Route } from 'react-router';
 import Navbar from './components/Navbar';
 import Marquee from './components/Marquee';
 import Footer from './components/Footer';
+import PanelBar from './components/PanelBar';
 import SlowServerNotice from './components/SlowServerNotice';
+import Toaster from './components/Toaster';
 import RequireAdmin from './components/RequireAdmin';
 import RequireAuth from './components/RequireAuth';
 import RequireGuest from './components/RequireGuest';
@@ -46,7 +48,11 @@ export default function App() {
       >
         Saltar al contenido
       </a>
-      <Navbar />
+      {/* El panel tiene su propia barra. */}
+      <Routes>
+        <Route path="/admin/*" element={<PanelBar />} />
+        <Route path="*" element={<Navbar />} />
+      </Routes>
       {/* La barra en movimiento va solo en el catálogo y la ficha. */}
       <Routes>
         <Route path="/catalogo" element={<Marquee />} />
@@ -123,7 +129,11 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </div>
-      <Footer />
+      {/* El pie es de la tienda; los avisos breves, del panel. */}
+      <Routes>
+        <Route path="/admin/*" element={<Toaster />} />
+        <Route path="*" element={<Footer />} />
+      </Routes>
       <SlowServerNotice />
     </div>
   );
