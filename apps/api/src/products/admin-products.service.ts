@@ -16,9 +16,14 @@ export class AdminProductsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll(query: AdminListProductsQueryDto): Promise<Paginated<ProductDetailResponse>> {
-    const { activo, sort, page, limit } = query;
-    // Sin el filtro público: el admin ve también los inactivos.
-    const where: Prisma.ProductoWhereInput = { ...catalogFilters(query), activo };
+    const { activo, stock_max, sort, page, limit } = query;
+    // Sin el filtro público: el admin ve también los inactivos. El tope de stock
+    // va en AND porque otra clave `stock` pisaría la de en_stock.
+    const where: Prisma.ProductoWhereInput = {
+      ...catalogFilters(query),
+      activo,
+      AND: { stock: { lte: stock_max } },
+    };
 
     const [total, rows] = await Promise.all([
       this.prisma.producto.count({ where }),

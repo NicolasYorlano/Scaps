@@ -432,3 +432,52 @@ Authorization: Bearer {{adminToken}}
 ### 42 · Dar de baja un uuid que no existe → 404
 DELETE {{host}}/products/00000000-0000-4000-8000-000000000000
 Authorization: Bearer {{adminToken}}
+
+### 43 · Dejar sin stock el producto del 12 → 200, stock: 0
+# Sigue dado de baja desde el 38. Los casos 44 a 47 lo buscan en el listado.
+PATCH {{host}}/products/{{productId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "stock": 0
+}
+
+### 44 · Listado con stock_max=0 → 200, solo los agotados, con el del 12
+# stock_max trae los que tienen ese stock o menos.
+GET {{host}}/admin/products?stock_max=0
+Authorization: Bearer {{adminToken}}
+
+### 45 · Listado con stock_max=5 → 200, hasta 5 unidades, con el del 12
+GET {{host}}/admin/products?stock_max=5
+Authorization: Bearer {{adminToken}}
+
+### 46 · stock_max combinado con en_stock → 200, de 1 a 5 unidades, sin el del 12
+GET {{host}}/admin/products?en_stock=true&stock_max=5
+Authorization: Bearer {{adminToken}}
+
+### 47 · stock_max combinado con activo → 200, solo activos, sin el del 12
+GET {{host}}/admin/products?activo=true&stock_max=5
+Authorization: Bearer {{adminToken}}
+
+### 48 · stock_max vacío → 400
+# Number('') es 0: sin el control de query-int.ts traería los agotados.
+GET {{host}}/admin/products?stock_max=
+Authorization: Bearer {{adminToken}}
+
+### 49 · stock_max que no es un entero → 400
+GET {{host}}/admin/products?stock_max=2.5
+Authorization: Bearer {{adminToken}}
+
+### 50 · stock_max negativo → 400
+GET {{host}}/admin/products?stock_max=-1
+Authorization: Bearer {{adminToken}}
+
+### 51 · stock_max por encima del tope → 400
+# El mismo tope que el stock de un producto: 1.000.000.
+GET {{host}}/admin/products?stock_max=1000001
+Authorization: Bearer {{adminToken}}
+
+### 52 · stock_max en el catálogo público → 400
+# Es solo del admin: ahí es un parámetro que no existe.
+GET {{host}}/products?stock_max=5
