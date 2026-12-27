@@ -572,3 +572,197 @@ Content-Type: application/json
 {
   "stock": 35
 }
+
+### 70 · Precios del carrito de un visitante → 200, Oliva primero y total "76497.00"
+# Sin token. Las líneas no traen id: no hay nada guardado.
+POST {{host}}/cart/quote
+Content-Type: application/json
+
+{
+  "items": [
+    { "producto_id": "{{vanarsdaleId}}", "cantidad": 2 },
+    { "producto_id": "{{olivaId}}", "cantidad": 1 }
+  ]
+}
+
+### 71 · Más unidades que el stock → 200, cantidad 26 y total "701974.00"
+# No es 409: el producto dice stock 25 y con eso el front avisa.
+POST {{host}}/cart/quote
+Content-Type: application/json
+
+{
+  "items": [
+    { "producto_id": "{{vanarsdaleId}}", "cantidad": 26 }
+  ]
+}
+
+### 72 · Con un producto que no existe → 200, solo la Vanarsdale y total "26999.00"
+POST {{host}}/cart/quote
+Content-Type: application/json
+
+{
+  "items": [
+    { "producto_id": "00000000-0000-4000-8000-000000000000", "cantidad": 3 },
+    { "producto_id": "{{vanarsdaleId}}", "cantidad": 1 }
+  ]
+}
+
+### 73 · Lista vacía → 200, items [] y total "0.00"
+POST {{host}}/cart/quote
+Content-Type: application/json
+
+{
+  "items": []
+}
+
+### 74 · Un producto repetido → 400
+POST {{host}}/cart/quote
+Content-Type: application/json
+
+{
+  "items": [
+    { "producto_id": "{{vanarsdaleId}}", "cantidad": 1 },
+    { "producto_id": "{{vanarsdaleId}}", "cantidad": 2 }
+  ]
+}
+
+### 75 · Cantidad 0 → 400
+POST {{host}}/cart/quote
+Content-Type: application/json
+
+{
+  "items": [
+    { "producto_id": "{{vanarsdaleId}}", "cantidad": 0 }
+  ]
+}
+
+### 76 · Una cantidad enorme → 400
+# Sin el tope desbordaría la columna al pasar a la cuenta.
+POST {{host}}/cart/quote
+Content-Type: application/json
+
+{
+  "items": [
+    { "producto_id": "{{vanarsdaleId}}", "cantidad": 3000000000 }
+  ]
+}
+
+### 77 · Sin la lista → 400
+POST {{host}}/cart/quote
+Content-Type: application/json
+
+{}
+
+### 78 · Pasar a la cuenta sin token → 401
+POST {{host}}/cart/merge
+Content-Type: application/json
+
+{
+  "items": [
+    { "producto_id": "{{vanarsdaleId}}", "cantidad": 2 }
+  ]
+}
+
+### 79 · Pasar 2 Vanarsdale y 1 Oliva → 200, dos líneas y total "76497.00"
+# El carrito de A estaba vacío.
+# @name pasarCarrito
+POST {{host}}/cart/merge
+Authorization: Bearer {{tokenA}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "producto_id": "{{vanarsdaleId}}", "cantidad": 2 },
+    { "producto_id": "{{olivaId}}", "cantidad": 1 }
+  ]
+}
+
+### 80 · El mismo pedido otra vez → 200, igual: total "76497.00"
+# Repetirlo no duplica.
+POST {{host}}/cart/merge
+Authorization: Bearer {{tokenA}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "producto_id": "{{vanarsdaleId}}", "cantidad": 2 },
+    { "producto_id": "{{olivaId}}", "cantidad": 1 }
+  ]
+}
+
+### 81 · Pasar 1 Vanarsdale y 3 Oliva → 200, Oliva 3, Vanarsdale 2 y total "121495.00"
+# Queda la cantidad más alta de cada una.
+POST {{host}}/cart/merge
+Authorization: Bearer {{tokenA}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "producto_id": "{{vanarsdaleId}}", "cantidad": 1 },
+    { "producto_id": "{{olivaId}}", "cantidad": 3 }
+  ]
+}
+
+### 82 · Pasar 26 Vanarsdale → 200, cantidad 26 aunque el stock sea 25
+# La línea entra igual; el que frena es el caso que sigue.
+POST {{host}}/cart/merge
+Authorization: Bearer {{tokenA}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "producto_id": "{{vanarsdaleId}}", "cantidad": 26 }
+  ]
+}
+
+### 83 · Comprar con una línea que supera el stock → 409
+POST {{host}}/cart/purchase
+Authorization: Bearer {{tokenA}}
+
+### 84 · Dar de baja la Oliva → 204
+DELETE {{host}}/products/{{olivaId}}
+Authorization: Bearer {{adminToken}}
+
+### 85 · Precios con un producto dado de baja → 200, solo la Vanarsdale y total "26999.00"
+POST {{host}}/cart/quote
+Content-Type: application/json
+
+{
+  "items": [
+    { "producto_id": "{{vanarsdaleId}}", "cantidad": 1 },
+    { "producto_id": "{{olivaId}}", "cantidad": 1 }
+  ]
+}
+
+### 86 · Pasar un producto dado de baja → 200, se ignora: solo la Vanarsdale
+POST {{host}}/cart/merge
+Authorization: Bearer {{tokenA}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "producto_id": "{{olivaId}}", "cantidad": 9 }
+  ]
+}
+
+### 87 · Reactivar la Oliva → 200, activo: true
+PATCH {{host}}/products/{{olivaId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "activo": true
+}
+
+### 88 · Carrito de A → 200, la Oliva volvió con cantidad 3
+GET {{host}}/cart
+Authorization: Bearer {{tokenA}}
+
+### 89 · Quitar la Oliva → 200, solo la Vanarsdale
+# Con esto y el caso que sigue, el carrito queda vacío.
+DELETE {{host}}/cart/items/{{pasarCarrito.response.body.$.items[0].id}}
+Authorization: Bearer {{tokenA}}
+
+### 90 · Quitar la Vanarsdale → 200, items [] y total "0.00"
+DELETE {{host}}/cart/items/{{pasarCarrito.response.body.$.items[1].id}}
+Authorization: Bearer {{tokenA}}

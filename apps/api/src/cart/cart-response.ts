@@ -22,16 +22,25 @@ export const CART_SELECT = {
 // Prisma.CarritoGetPayload: Es un tipo de utilidad proporcionado por Prisma. Su función es 
 // calcular la "forma" (el objeto resultante o payload) de una consulta a la tabla Carrito.
 type CartRow = Prisma.CarritoGetPayload<{ select: typeof CART_SELECT }>;
-type CartProductRow = CartRow['items'][number]['producto'];
+type CartLineRow = Pick<CartRow['items'][number], 'producto' | 'cantidad'>;
 
 // La card del catálogo sin `destacado`, que el contrato no incluye acá.
 export type CartProductResponse = Omit<ProductCardResponse, 'destacado'>;
 
-export interface CartItemResponse {
-  id: string;
+export interface CartLineResponse {
   producto: CartProductResponse;
   cantidad: number;
   subtotal: string;
+}
+
+export interface CartItemResponse extends CartLineResponse {
+  id: string;
+}
+
+// El carrito de un visitante: sin ids ni fecha, porque no está guardado.
+export interface CartQuoteResponse {
+  items: CartLineResponse[];
+  total: string;
 }
 
 export interface CartResponse {
@@ -49,30 +58,31 @@ export interface PurchaseResponse {
 
 // El precio se lee del producto en cada respuesta. Las cuentas van en Decimal:
 // ningún monto pasa por un float.
-export function toCart(row: CartRow): CartResponse {
+export function toQuote(rows: CartLineRow[]): CartQuoteResponse {
   let total = new Prisma.Decimal(0);
 
-  const items = row.items.map((item): CartItemResponse => {
-    const subtotal = item.producto.precio.mul(item.cantidad);
+  const items = rows.map(({ producto, cantidad }): CartLineResponse => {
+    const subtotal = producto.precio.mul(cantidad);
     total = total.add(subtotal);
 
-    return {
-      id: item.id,
-      producto: toCartProduct(item.producto),
-      cantidad: item.cantidad,
-      subtotal: toMoney(subtotal),
-    };
+    return { producto: toCartProduct(producto), cantidad, subtotal: toMoney(subtotal) };
   });
+
+  return { items, total: toMoney(total) };
+}
+
+export function toCart(row: CartRow): CartResponse {
+  const { items, total } = toQuote(row.items);
 
   return {
     id: row.id,
-    items,
-    total: toMoney(total),
+    items: items.map((item, index) => ({ id: row.items[index].id, ...item })),
+    total,
     actualizado_en: row.actualizado_en,
   };
 }
 
-function toCartProduct(row: CartProductRow): CartProductResponse {
+function toCartProduct(row: CartLineRow['producto']): CartProductResponse {
   const card = toProductCard(row);
 
   return {
