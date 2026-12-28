@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useLocation, useParams } from 'react-router';
-import ArrowIcon from '../components/ArrowIcon';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useParams } from 'react-router';
 import ConfirmDialog from '../components/ConfirmDialog';
 import ModelField, { type ModelEdit } from '../components/ModelField';
 import PanelSection from '../components/PanelSection';
@@ -8,31 +7,26 @@ import PhotoGallery from '../components/PhotoGallery';
 import ProductDialogs, { type ProductDialog } from '../components/ProductDialogs';
 import ProductFields from '../components/ProductFields';
 import ProductMenu, { type ProductAction } from '../components/ProductMenu';
+import {BackLink, ProductColumns, ProductFieldset, ProductPageSkeleton, contentClassName, pageClassName} from '../components/ProductPage';
 import SaveBar from '../components/SaveBar';
 import StoreLink from '../components/StoreLink';
 import { useApiQuery } from '../hooks/useApi';
 import { usePanelPage } from '../hooks/usePanelPage';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
-import { adminListPath, rememberEdited } from '../lib/admin-list';
+import { rememberEdited } from '../lib/admin-list';
 import { api, sentence, toApiError } from '../lib/api';
 import { focusField } from '../lib/forms';
 import { galleryChanged, syncGallery } from '../lib/gallery-sync';
 import { reactivateProduct } from '../lib/product-actions';
 import {PRODUCT_FIELD_IDS, changedFields, productFieldsInput, validateProductFields, type ProductFieldsInput, type ProductFieldsValues} from '../lib/product-fields';
 import { editableGallery, firstInvalidPhoto, keptPhotos, type Gallery } from '../lib/product-images';
-import { uploadImage, uploadModel } from '../lib/uploads';
+import { SaveStopped } from '../lib/save-stopped';
+import { uploadPending, type SaveProgress } from '../lib/uploads';
 import { useToastStore } from '../stores/toast-store';
 import type { ProductDetail } from '../types/product';
 
 const TITLE_ID = 'edit-title';
 const SAVE_ID = 'edit-save';
-
-// Sin aire abajo: lo pone la barra de guardar, que tiene su lugar siempre reservado.
-const pageClassName = 'flex flex-1 flex-col bg-scaps-canvas px-6 pt-6 md:pt-7 lg:px-12';
-const contentClassName = 'mx-auto flex w-full max-w-311 flex-col';
-// Una columna; desde lg, el modelo y la tienda al costado. En el medio, esos dos lado a lado, abajo.
-const layoutClassName = 'mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:items-start';
-const sideClassName = 'grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 md:grid-cols-2 md:items-start lg:grid-cols-1';
 
 const secondaryButtonClassName =
   'h-11 justify-center rounded-scaps border border-scaps-border-input px-5 text-sm font-medium whitespace-nowrap text-scaps-text-secondary transition-colors hover:border-scaps-border-primary hover:bg-scaps-card-highlight hover:text-scaps-text-on-primary';
@@ -47,35 +41,15 @@ type Part = keyof typeof PART_NAMES;
 // El modelo guardado, sin otro elegido.
 const SAVED_MODEL: ModelEdit = { picked: null, rejected: null };
 
+const LEAVE_TEXTS = {
+  title: '¿Salir sin guardar?',
+  message: 'Los cambios que hiciste en esta pantalla se pierden.',
+  confirmLabel: 'Salir sin guardar',
+  cancelLabel: 'Seguir editando',
+};
+
 const listFormat = new Intl.ListFormat('es-AR');
 const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' });
-
-/** El guardado se frenó: el texto va en la barra. */
-class SaveStopped extends Error {
-  /** A dónde va el foco: Guardar, o el campo que hay que mirar. */
-  readonly focusId: string;
-  /** El archivo que no se pudo subir. */
-  readonly file: File | null;
-
-  constructor(message: string, focusId = SAVE_ID, file: File | null = null) {
-    super(message);
-    this.focusId = focusId;
-    this.file = file;
-  }
-}
-
-/** La vuelta al listado, como estaba al salir. En el mismo lugar en toda la edición, también si no carga. */
-function BackLink() {
-  return (
-    <Link
-      to={adminListPath(useLocation().state)}
-      className="-my-2 inline-flex min-h-11 items-center gap-2 self-start text-sm font-medium text-scaps-text-secondary transition-colors hover:text-scaps-text"
-    >
-      <ArrowIcon className="size-4 -rotate-90" />
-      Productos
-    </Link>
-  );
-}
 
 type FormProps = {
   product: ProductDetail;
@@ -95,7 +69,7 @@ function EditForm({ product, onSaved }: FormProps) {
 
   const [submitAttempted, setSubmitAttempted] = useState(false);
   // Qué se está haciendo: lo dice la barra. null mientras no se guarda.
-  const [progress, setProgress] = useState<string | null>(null);
+  const [progress, setProgress] = useState<SaveProgress | null>(null);
   // Por qué se frenó el último guardado.
   const [stopped, setStopped] = useState<SaveStopped | null>(null);
   const [discarding, setDiscarding] = useState(false);
@@ -132,7 +106,7 @@ function EditForm({ product, onSaved }: FormProps) {
   const unsavedList = listFormat.format(unsaved.map((part) => PART_NAMES[part]));
 
   const dirty = unsaved.length > 0;
-  const leaving = useUnsavedChanges(dirty);
+  const leaving = useUnsavedChanges(dirty, LEAVE_TEXTS);
 
   // Lo que falló, o lo que faltaba, ya no importa si se deshizo todo a mano o se sacó el archivo que no subió.
   const failedFile = stopped?.file ?? null;
@@ -163,16 +137,7 @@ function EditForm({ product, onSaved }: FormProps) {
     // El total escrito también vale si pudo dejarlo un guardado que se cortó.
     if (stock === saved.stock || (stock === total && unsure.includes('stock'))) return;
     setSaved((prev) => ({ ...prev, stock }));
-    throw new SaveStopped('El stock cambió mientras editabas. Revisá el total y volvé a guardar.', PRODUCT_FIELD_IDS.stock);
-  }
-
-  async function upload(file: File, send: (file: File) => Promise<string>, signal: AbortSignal): Promise<string> {
-    signal.throwIfAborted();
-    try {
-      return await send(file);
-    } catch (error) {
-      throw new SaveStopped(`No se pudo subir ${file.name}. ${sentence(toApiError(error).message)}`, SAVE_ID, file);
-    }
+    throw new SaveStopped('El stock cambió mientras editabas. Revisá el total y volvé a guardar.', { focusId: PRODUCT_FIELD_IDS.stock });
   }
 
   /**
@@ -183,40 +148,25 @@ function EditForm({ product, onSaved }: FormProps) {
     const stockPending = unsaved.includes('stock');
     if (stockPending) await checkStock(input.stock);
 
-    const { picked } = model;
-    let glbUrl = picked?.url ?? saved.glb_url;
-    if (picked?.url === null) {
-      setProgress('Subiendo el modelo…');
-      glbUrl = await upload(picked.file, uploadModel, signal);
-      setModel({ ...model, picked: { ...picked, url: glbUrl } });
-    }
+    const files = await uploadPending(model, gallery, { signal, onProgress: setProgress, onModel: setModel, onGallery: setGallery });
 
-    let { photos } = gallery;
-    const newPhotos = photos.flatMap(({ key, file, url, removed }) => (file && url === null && !removed ? [{ key, file }] : []));
-    for (const [i, { key, file }] of newPhotos.entries()) {
-      setProgress(newPhotos.length === 1 ? 'Subiendo la foto…' : `Subiendo la foto ${i + 1} de ${newPhotos.length}…`);
-      const url = await upload(file, uploadImage, signal);
-      photos = photos.map((photo) => (photo.key === key ? { ...photo, url } : photo));
-      setGallery({ ...gallery, photos });
-    }
-
-    setProgress('Guardando…');
+    setProgress({ text: 'Guardando…' });
     // Subir archivos puede llevar un rato: se vuelve a mirar.
-    if (stockPending && (picked?.url === null || newPhotos.length > 0)) await checkStock(input.stock);
+    if (stockPending && (files.model !== model || files.gallery !== gallery)) await checkStock(input.stock);
 
     let current = saved;
     const data = unsaved.filter((part) => part !== 'imagenes');
     if (data.length > 0) {
       signal.throwIfAborted();
       setUnsure([...unsure, ...data]);
-      const next = { ...input, glb_url: glbUrl };
+      const next = { ...input, glb_url: files.model.picked?.url ?? saved.glb_url };
       current = await api.patch<ProductDetail>(`/products/${saved.id}`, Object.fromEntries(data.map((part) => [part, next[part]])));
       showSaved(current);
     }
 
     if (unsaved.includes('imagenes')) {
       setUnsure(['imagenes']);
-      current = await syncGallery(saved.id, { ...gallery, photos }, signal);
+      current = await syncGallery(saved.id, files.gallery, signal);
     }
     return current;
   }
@@ -235,7 +185,7 @@ function EditForm({ product, onSaved }: FormProps) {
 
     const run = new AbortController();
     running.current = run;
-    setProgress('Guardando…');
+    setProgress({ text: 'Guardando…' });
     // Los campos se traban mientras se guarda: el foco va al botón en vez de perderse.
     focusField(SAVE_ID);
 
@@ -252,7 +202,7 @@ function EditForm({ product, onSaved }: FormProps) {
     } catch (error) {
       const reason = error instanceof SaveStopped ? error : new SaveStopped(sentence(toApiError(error).message));
       setStopped(reason);
-      focusAfter.current = reason.focusId;
+      focusAfter.current = reason.focusId ?? SAVE_ID;
     } finally {
       running.current = null;
       setProgress(null);
@@ -279,6 +229,7 @@ function EditForm({ product, onSaved }: FormProps) {
     else setDialog({ action, product: saved });
   }
 
+  const upload = failedFile ? { file: failedFile, failed: true } : progress?.file ? { file: progress.file, failed: false } : null;
   const storePath = `/producto/${saved.slug}`;
 
   return (
@@ -310,34 +261,16 @@ function EditForm({ product, onSaved }: FormProps) {
 
       {/* noValidate: los avisos los da el formulario, no el globo del navegador. */}
       <form noValidate className="flex flex-1 flex-col" onSubmit={(e) => void handleSubmit(e)}>
-        {/* Deshabilitado mientras se guarda. El botón queda afuera: con aria-disabled conserva el foco. */}
-        {/* pointer-events-none: tampoco recibe archivos arrastrados. scroll-mb: la barra no tapa el mensaje del campo. */}
-        <fieldset
-          disabled={saving}
-          className={`w-full min-w-0 transition-opacity [&_input]:scroll-mb-10 [&_textarea]:scroll-mb-10 ${saving ? 'pointer-events-none opacity-60 delay-150' : ''}`}
-        >
-          <div className={contentClassName}>
-            <div className={layoutClassName}>
-              <div className="grid min-w-0 gap-4 sm:gap-6">
-                <PanelSection id="data-title" title="Datos">
-                  <ProductFields value={fields} onChange={setFields} submitAttempted={submitAttempted} saved={saved} stockMoved={stockMoved} />
-                </PanelSection>
-                <PhotoGallery
-                  gallery={gallery}
-                  onChange={setGallery}
-                  productName={errors.nombre === null ? fields.nombre.trim() : saved.nombre}
-                  submitAttempted={submitAttempted}
-                  failedFile={failedFile}
-                />
-              </div>
-
-              <div className={sideClassName}>
+        <ProductFieldset saving={saving}>
+          <ProductColumns
+            side={
+              <>
                 <ModelField
                   url={saved.glb_url}
                   productName={saved.nombre}
                   value={model}
                   onChange={setModel}
-                  failedFile={failedFile}
+                  upload={upload}
                 />
                 <PanelSection id="store-title" title="En la tienda">
                   <dl className="flex flex-col gap-4 text-sm">
@@ -360,17 +293,31 @@ function EditForm({ product, onSaved }: FormProps) {
                     </div>
                   </dl>
                 </PanelSection>
-              </div>
-            </div>
-          </div>
-        </fieldset>
+              </>
+            }
+          >
+            <PanelSection id="data-title" title="Datos">
+              <ProductFields value={fields} onChange={setFields} submitAttempted={submitAttempted} saved={saved} stockMoved={stockMoved} />
+            </PanelSection>
+            <PhotoGallery
+              gallery={gallery}
+              onChange={setGallery}
+              productName={errors.nombre === null ? fields.nombre.trim() : saved.nombre}
+              submitAttempted={submitAttempted}
+              upload={upload}
+            />
+          </ProductColumns>
+        </ProductFieldset>
 
         <SaveBar
           saveId={SAVE_ID}
-          unsaved={unsavedList}
-          progress={progress}
+          saveLabel="Guardar cambios"
+          savingLabel="Guardando…"
+          status={`Sin guardar: ${unsavedList}`}
+          progress={progress?.text ?? null}
           problem={stopped?.message ?? missing}
-          onDiscard={() => setDiscarding(true)}
+          secondary={{ label: 'Descartar', danger: true, onClick: () => setDiscarding(true) }}
+          hidden={!dirty}
         />
       </form>
 
@@ -402,45 +349,6 @@ function EditForm({ product, onSaved }: FormProps) {
   );
 }
 
-// Misma forma que la edición cargada: nada salta cuando llega.
-function EditSkeleton() {
-  const bar = (className: string) => <div className={`rounded-full bg-scaps-placeholder ${className}`} />;
-  const box = (className: string, children?: ReactNode) => (
-    <div className={`rounded-scaps border border-scaps-border bg-scaps-card p-4 sm:p-6 ${className}`}>{children}</div>
-  );
-
-  return (
-    <div className={contentClassName}>
-      <BackLink />
-      <div aria-hidden="true" className="motion-safe:animate-pulse">
-        <div className="mt-2 flex h-lh items-center font-display text-heading">{bar('h-6 w-2/3 max-w-80')}</div>
-        <div className="mt-2 flex h-5 items-center">{bar('h-3 w-20')}</div>
-        <div className={layoutClassName}>
-          <div className="grid gap-4 sm:gap-6">
-            {box(
-              '',
-              <>
-                <div className="mb-4 flex h-7 items-center">{bar('h-4 w-16')}</div>
-                {['h-11', 'h-41.5 md:h-20.5', 'h-11'].map((height, i) => (
-                  <div key={i} className="mt-4 flex flex-col gap-1.5">
-                    {bar('my-0.5 h-3 w-20')}
-                    <div className={`rounded-scaps bg-scaps-placeholder ${height}`} />
-                  </div>
-                ))}
-              </>,
-            )}
-            {box('h-160')}
-          </div>
-          <div className={sideClassName}>
-            {box('h-110.75')}
-            {box('h-53.5')}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /** Mientras se verifica la sesión: lo mismo que se ve al cargar. */
 export function EditarProductoSkeleton() {
   return (
@@ -448,7 +356,7 @@ export function EditarProductoSkeleton() {
       <p role="status" className="sr-only">
         Cargando producto…
       </p>
-      <EditSkeleton />
+      <ProductPageSkeleton />
     </main>
   );
 }
@@ -485,7 +393,7 @@ export default function EditarProducto() {
       </p>
 
       {loading ? (
-        <EditSkeleton />
+        <ProductPageSkeleton />
       ) : data ? (
         // Por id: otro producto arranca de cero; volver a pedir el mismo no pisa lo que se está editando.
         <EditForm key={data.id} product={data} onSaved={setSaved} />

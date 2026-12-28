@@ -6,11 +6,6 @@ export const MAX_IMAGES = 10;
 // El tope del backend para el texto alternativo.
 export const MAX_ALT_LENGTH = 150;
 
-/** El texto alternativo es obligatorio: lo leen los lectores de pantalla. */
-export function altError(alt: string): string | null {
-  return alt.trim() === '' ? 'Ingresá el texto alternativo' : null;
-}
-
 /** La portada; si faltara, la primera de la galería. Sin ninguna, null: la fila no se rompe. */
 export function coverImage({ imagenes }: Pick<ProductDetail, 'imagenes'>): GalleryImage | null {
   return imagenes.find((image) => image.es_principal) ?? imagenes[0] ?? null;
@@ -41,8 +36,8 @@ export type Gallery = {
   rejected: string[];
 };
 
-/** La galería guardada, lista para editar. */
-export function editableGallery(product: ProductDetail): Gallery {
+/** La galería guardada, lista para editar. En el alta, vacía. */
+export function editableGallery(product: Pick<ProductDetail, 'imagenes'>): Gallery {
   return {
     photos: product.imagenes.map(({ id, url, alt }) => ({ key: id, id, url, file: null, preview: url, alt, removed: false })),
     cover: coverImage(product)?.id ?? null,
@@ -73,4 +68,27 @@ export function firstInvalidPhoto(gallery: Gallery): string | null {
   if (kept.length === 0) return ADD_PHOTOS_ID;
   const invalid = kept.find(({ alt }) => alt.trim() === '');
   return invalid ? photoTextId(invalid) : null;
+}
+
+// Lo que suele decir la frase de cada foto.
+const VIEWS = [
+  { label: 'De frente', text: 'vista de frente' },
+  { label: 'De costado', text: 'vista de costado' },
+  { label: 'De atrás', text: 'vista de atrás' },
+  { label: 'Desde arriba', text: 'vista desde arriba' },
+];
+
+/** Las frases que se escriben con un clic, con el nombre del producto adelante. En el alta puede no haber nombre todavía. */
+export function suggestedTexts(productName: string): { label: string; text: string }[] {
+  return VIEWS.map(({ label, text }) => ({
+    label,
+    text: productName === '' ? text[0].toUpperCase() + text.slice(1) : `${productName} — ${text}`,
+  }));
+}
+
+/** Cambió el nombre del producto: las frases sugeridas lo siguen. Las escritas a mano quedan igual. */
+export function renameSuggested(gallery: Gallery, before: string, after: string): Gallery {
+  const next = suggestedTexts(after);
+  const byText = new Map(suggestedTexts(before).map(({ text }, i) => [text, next[i].text]));
+  return { ...gallery, photos: gallery.photos.map((photo) => ({ ...photo, alt: byText.get(photo.alt) ?? photo.alt })) };
 }

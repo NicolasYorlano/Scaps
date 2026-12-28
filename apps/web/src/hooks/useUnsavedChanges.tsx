@@ -12,11 +12,14 @@ export function leaveSafely(leave: () => void): void {
   else leave();
 }
 
+/** Lo que dice el aviso: en la edición se pierden cambios y en el alta, el producto entero. */
+type LeaveTexts = { title: string; message: string; confirmLabel: string; cancelLabel: string };
+
 /**
  * Pregunta antes de salir con cambios sin guardar; al recargar o cerrar la pestaña, el aviso es el del navegador.
  * La pantalla dibuja `dialog`. Va uno solo por pantalla: el router atiende un único bloqueo a la vez.
  */
-export function useUnsavedChanges(dirty: boolean) {
+export function useUnsavedChanges(dirty: boolean, { title, message, confirmLabel, cancelLabel }: LeaveTexts) {
   // Ya se decidió salir. Un ref y no un estado: el router vuelve a preguntar antes del próximo render.
   const leaving = useRef(false);
   const blocker = useBlocker(
@@ -69,10 +72,10 @@ export function useUnsavedChanges(dirty: boolean) {
     <ConfirmDialog
       // Si se terminó de guardar mientras preguntaba, ya no hay nada que perder: se cierra.
       open={dirty && (pending !== null || (blocker.state === 'blocked' && blocker.location !== dismissed))}
-      title="¿Salir sin guardar?"
-      message={<p>Los cambios que hiciste en esta pantalla se pierden.</p>}
-      confirmLabel="Salir sin guardar"
-      cancelLabel="Seguir editando"
+      title={title}
+      message={<p>{message}</p>}
+      confirmLabel={confirmLabel}
+      cancelLabel={cancelLabel}
       onConfirm={confirm}
       onClose={close}
     />

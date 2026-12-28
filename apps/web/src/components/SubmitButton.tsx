@@ -4,7 +4,7 @@ type Props = {
   loading: boolean;
   /** Texto mientras el pedido está en curso, por ejemplo "Ingresando…". */
   loadingLabel: string;
-  /** No hay nada para enviar (la edición sin cambios): se ve apagado. */
+  /** No hay nada para enviar (Cambiar stock, con el mismo total): se ve apagado. */
   disabled?: boolean;
   /** Lleno y en verde: lo principal de una pantalla o un diálogo del panel. */
   filled?: boolean;

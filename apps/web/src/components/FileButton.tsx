@@ -30,7 +30,7 @@ export default function FileButton({id, accept, multiple = false, onFiles, off =
       <button
         id={id}
         type="button"
-        aria-disabled={off}
+        aria-disabled={off || undefined}
         aria-describedby={describedBy}
         onClick={() => {
           if (!off) inputRef.current?.click();
