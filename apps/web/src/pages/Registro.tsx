@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import FormAlert from '../components/FormAlert';
+import GoogleButton from '../components/GoogleButton';
 import ShowPasswordToggle from '../components/ShowPasswordToggle';
 import SubmitButton from '../components/SubmitButton';
 import TextField from '../components/TextField';
 import { api } from '../lib/api';
 import { emailError, focusField } from '../lib/forms';
+import { GOOGLE_HELP } from '../lib/google';
 import { returnPath } from '../lib/login-redirect';
 import { useApiAction } from '../hooks/useApi';
 import { useSessionStore, type AuthResult } from '../stores/session-store';
@@ -129,6 +131,7 @@ export default function Registro() {
             value={email}
             onChange={setEmail}
             error={shown?.email ?? emailTaken?.message}
+            errorHelp={emailTaken ? GOOGLE_HELP : undefined}
           />
 
           <TextField
@@ -153,6 +156,8 @@ export default function Registro() {
           <SubmitButton loading={loading} loadingLabel="Creando cuenta…">
             Crear cuenta
           </SubmitButton>
+
+          <GoogleButton />
 
           <p className="text-center text-sm text-scaps-text-secondary">
             ¿Ya tenés cuenta?{' '}

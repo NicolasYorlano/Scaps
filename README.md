@@ -52,6 +52,8 @@ También las seis de almacenamiento (`STORAGE_*`), con las que la API sube los a
 
 Y las dos del ingreso con Google, sin las que tampoco arranca: `GOOGLE_CLIENT_ID` ya viene completa en el ejemplo, y `GOOGLE_CLIENT_SECRET` te la pasa por mensaje privado quien administra el proyecto de Google Cloud (ver [Ingreso con Google](#ingreso-con-google-google-cloud)).
 
+Las dos del frontend ya vienen completas en su ejemplo. Sin `VITE_GOOGLE_CLIENT_ID`, el botón de Google no aparece.
+
 ---
 
 ## Base de datos
@@ -231,7 +233,10 @@ Configuración del proyecto, por si hay que recrearlo:
 | Install Command | `cd ../.. && npm ci` (también está en `apps/web/vercel.json`) |
 | Deployment Protection | Desactivada, para que cualquiera del equipo pueda abrir los previews |
 
-Variable de entorno, para Production y Preview: `VITE_API_URL=https://scaps-api-770j.onrender.com/api`. Vite la incrusta al compilar: si cambia, hay que redesplegar.
+Variables de entorno. Vite las incrusta al compilar: si cambian, hay que redesplegar.
+
+- `VITE_API_URL=https://scaps-api-770j.onrender.com/api`, para Production y Preview.
+- `VITE_GOOGLE_CLIENT_ID`: el ID del cliente de producción (ver [Ingreso con Google](#ingreso-con-google-google-cloud)), solo para Production. En un preview el botón de Google no aparece: Google exige una dirección de vuelta exacta y cada preview tiene la suya.
 
 > El Install Command tiene que instalar desde la raíz. Con el default, Vercel instala solo `apps/web`, sin el TypeScript de la raíz, y el build falla con `tsc: command not found`.
 
@@ -239,14 +244,15 @@ Variable de entorno, para Production y Preview: `VITE_API_URL=https://scaps-api-
 
 El ingreso con Google usa el proyecto **Scaps** de [Google Cloud](https://console.cloud.google.com), creado con el Gmail de Scaps. Tiene dos clientes, para que el secreto que comparte el equipo no sea el de producción:
 
-| Cliente | Dirección de vuelta autorizada | Dónde van sus claves |
-|---|---|---|
-| `Scaps desarrollo` | `http://localhost:5173/login` | En el `apps/api/.env` de cada integrante |
-| `Scaps produccion` | `https://scaps-web.vercel.app/login` | En Render |
+| Cliente | Dirección de vuelta autorizada | Dónde va su ID | Dónde va su secreto |
+|---|---|---|---|
+| `Scaps desarrollo` | `http://localhost:5173/login` | En los dos `.env` de cada integrante | En el `apps/api/.env` de cada integrante |
+| `Scaps produccion` | `https://scaps-web.vercel.app/login` | En Render y en Vercel | En Render |
 
 - Google exige que la dirección de vuelta sea exactamente esa. Si cambian el dominio o la ruta, hay que agregar la nueva en el cliente.
 - El secreto se ve una sola vez, al crearlo. Si se pierde o se filtra, se genera otro en el mismo cliente y se borra el anterior.
 - El proyecto queda en modo **Testing**: para un ingreso que solo pide nombre y email, igual puede entrar cualquier persona.
+- En producción, la página de Google dice "Ir a scaps-web.vercel.app" y no "Scaps". Para que muestre el nombre hay que verificar la marca ante Google, con un dominio propio y una política de privacidad publicada.
 - Google borra los clientes que pasan seis meses sin uso. Avisa por email 30 días antes.
 
 ---

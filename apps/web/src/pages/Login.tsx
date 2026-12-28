@@ -1,7 +1,10 @@
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import FormAlert from '../components/FormAlert';
+import GoogleButton from '../components/GoogleButton';
 import LoginForm from '../components/LoginForm';
+import { useGoogleReturn } from '../hooks/useGoogleReturn';
+import { GOOGLE_HELP } from '../lib/google';
 import { returnPath } from '../lib/login-redirect';
 import { useSessionStore } from '../stores/session-store';
 
@@ -10,6 +13,10 @@ export default function Login() {
   const redirectState: unknown = useLocation().state;
   const fromCheckout = returnPath(redirectState) === '/pedido';
   const expired = useSessionStore((s) => s.expired);
+  const google = useGoogleReturn();
+
+  // Lo que falló con Google o, si el token venció a mitad de uso, por qué apareció esta pantalla.
+  const alertMessage = google.error ?? (expired ? 'Tu sesión venció. Ingresá de nuevo para seguir.' : null);
 
   useEffect(() => {
     // La SPA no vuelve sola arriba al cambiar de ruta: se llega, por ejemplo, desde el pie del carrito.
@@ -27,31 +34,47 @@ export default function Login() {
           Ingresar
         </h1>
 
-        {/* El token venció a mitad de uso: sin esto, la pantalla aparece sin explicación. */}
-        {expired && (
-          <div className="mt-6">
-            <FormAlert messages={['Tu sesión venció. Ingresá de nuevo para seguir.']} />
-          </div>
-        )}
-        {/* Lo mismo para un visitante que tocó Finalizar compra. */}
-        {fromCheckout && !expired && (
-          <p className="mt-3 text-sm text-scaps-text-secondary">
-            Ingresá para finalizar tu compra. Tu carrito queda guardado.
+        {google.pending ? (
+          <p
+            role="status"
+            className="mt-6 flex items-center justify-center gap-2.5 py-3 text-sm text-scaps-text-secondary"
+          >
+            <span
+              aria-hidden="true"
+              className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current/30 border-t-current motion-reduce:animate-none"
+            />
+            Ingresando con Google…
           </p>
-        )}
+        ) : (
+          <>
+            {alertMessage && (
+              <div className="mt-6">
+                <FormAlert messages={[alertMessage]} />
+              </div>
+            )}
+            {/* Por qué está acá un visitante que tocó Finalizar compra. */}
+            {fromCheckout && !alertMessage && (
+              <p className="mt-3 text-sm text-scaps-text-secondary">
+                Ingresá para finalizar tu compra. Tu carrito queda guardado.
+              </p>
+            )}
 
-        <LoginForm>
-          <p className="text-center text-sm text-scaps-text-secondary">
-            ¿No tenés cuenta?{' '}
-            <Link
-              to="/registro"
-              state={redirectState}
-              className="text-scaps-text underline underline-offset-4 hover:text-scaps-text-secondary"
-            >
-              Crear cuenta
-            </Link>
-          </p>
-        </LoginForm>
+            <LoginForm credentialsHelp={GOOGLE_HELP}>
+              <GoogleButton />
+
+              <p className="text-center text-sm text-scaps-text-secondary">
+                ¿No tenés cuenta?{' '}
+                <Link
+                  to="/registro"
+                  state={redirectState}
+                  className="text-scaps-text underline underline-offset-4 hover:text-scaps-text-secondary"
+                >
+                  Crear cuenta
+                </Link>
+              </p>
+            </LoginForm>
+          </>
+        )}
       </div>
     </main>
   );

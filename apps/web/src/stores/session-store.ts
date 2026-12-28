@@ -3,7 +3,7 @@ import { api, onSessionExpired, toApiError, type ApiError } from '../lib/api';
 import { clearToken, getToken, isTokenExpired, setToken } from '../lib/token';
 
 // Mismo shape que UserResponse del backend (ver docs/contrato-api): es el
-// objeto `user` que devuelven /auth/register, /auth/login y /auth/me.
+// objeto `user` que devuelven /auth/register, /auth/login, /auth/google y /auth/me.
 export interface SessionUser {
   id: string;
   email: string;
@@ -15,8 +15,8 @@ export interface SessionUser {
   actualizado_en: string;
 }
 
-// Lo que devuelven /auth/register y /auth/login. Login.tsx y Registro.tsx le
-// pasan esto tal cual a setSession cuando el backend responde bien.
+// Lo que devuelven /auth/register, /auth/login y /auth/google. Quien los llama le
+// pasa esto tal cual a setSession cuando el backend responde bien.
 export interface AuthResult {
   user: SessionUser;
   token: string;

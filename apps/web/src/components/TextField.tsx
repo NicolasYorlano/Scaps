@@ -11,6 +11,8 @@ type Props = InputProps & {
   onChange: (value: string) => void;
   /** Error del campo: lo marca en rojo y reemplaza a la ayuda. */
   error?: string | null;
+  /** Qué se puede hacer con ese error: va debajo, en gris. */
+  errorHelp?: string;
   /** Lo marca en rojo sin mensaje propio: el error se lee en otro campo. */
   invalid?: boolean;
   hint?: ReactNode;
@@ -21,7 +23,7 @@ type Props = InputProps & {
 };
 
 /** Campo de un formulario: etiqueta, input y su ayuda o su error. */
-export default function TextField({ id, label, onChange, error, invalid = false, hint, symbol, children, ...input }: Props) {
+export default function TextField({ id, label, onChange, error, errorHelp, invalid = false, hint, symbol, children, ...input }: Props) {
   const marked = invalid || Boolean(error);
   // El mensaje queda atado al input: un lector de pantalla lo lee al entrar al campo.
   const messageId = `${id}-message`;
@@ -65,6 +67,7 @@ export default function TextField({ id, label, onChange, error, invalid = false,
           className="text-xs font-medium text-scaps-error"
         >
           {error}
+          {errorHelp && <span className="mt-0.5 block font-normal text-scaps-text-secondary">{errorHelp}</span>}
         </p>
       ) : (
         hint && (

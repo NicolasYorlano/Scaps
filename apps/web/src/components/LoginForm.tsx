@@ -13,6 +13,8 @@ const FIELDS = ['email', 'password'] as const;
 
 type Props = {
   initialEmail?: string;
+  /** Se suma al error de credenciales. */
+  credentialsHelp?: string;
   /** Lo que va debajo de Ingresar: crear una cuenta, o salir del panel. */
   children?: ReactNode;
 };
@@ -21,7 +23,7 @@ type Props = {
  * Email y contraseña, para la pantalla de ingreso y para el diálogo del panel. Al ingresar solo inicia
  * la sesión: RequireGuest saca de la pantalla y el diálogo se cierra.
  */
-export default function LoginForm({ initialEmail = '', children }: Props) {
+export default function LoginForm({ initialEmail = '', credentialsHelp, children }: Props) {
   const setSession = useSessionStore((s) => s.setSession);
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
@@ -96,6 +98,7 @@ export default function LoginForm({ initialEmail = '', children }: Props) {
         value={password}
         onChange={setPassword}
         error={shown?.password ?? credentialsError?.message}
+        errorHelp={credentialsError ? credentialsHelp : undefined}
       >
         <ShowPasswordToggle
           checked={showPassword}

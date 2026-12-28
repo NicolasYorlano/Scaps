@@ -73,10 +73,26 @@ export function onTokenChange(listener: (previousToken: string | null) => void):
     }
   }
 
-  // Suscripción al aviso nativo del navegador.
+  // Al volver con Atrás desde otro sitio (la página de Google), el navegador puede mostrar la pestaña
+  // tal como quedó, y no todos le avisan lo que cambió mientras tanto: se compara el token.
+  let tokenOnLeave = getToken();
+  function handleLeave() {
+    tokenOnLeave = getToken();
+  }
+  function handleRestore(event: PageTransitionEvent) {
+    if (event.persisted && getToken() !== tokenOnLeave) listener(tokenOnLeave);
+  }
+
+  // Suscripción a los avisos nativos del navegador.
   window.addEventListener('storage', handleStorage);
+  window.addEventListener('pagehide', handleLeave);
+  window.addEventListener('pageshow', handleRestore);
 
   // Retornamos el cleanup para no dejar escuchas duplicadas: en desarrollo, StrictMode
   // corre el efecto dos veces y, sin él, cada cambio avisaría dos veces.
-  return () => window.removeEventListener('storage', handleStorage);
+  return () => {
+    window.removeEventListener('storage', handleStorage);
+    window.removeEventListener('pagehide', handleLeave);
+    window.removeEventListener('pageshow', handleRestore);
+  };
 }
