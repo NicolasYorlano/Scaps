@@ -55,7 +55,7 @@ const controlsCellClassName =
 const amountCellClassName = 'ml-auto flex flex-col items-end @3xl:contents';
 // Las columnas del encabezado coinciden con las de una línea en una fila.
 const headerClassName =
-  'hidden grid-cols-[minmax(0,1fr)_9rem_7rem_5rem] gap-x-6 rounded-t-[7px] border-b border-scaps-border-row bg-scaps-card-highlight px-6 py-3 text-xs font-medium tracking-wider text-scaps-text-muted uppercase @3xl:grid';
+  'hidden grid-cols-[minmax(0,1fr)_9rem_7rem_5rem] gap-x-6 rounded-t-scaps-inner border-b border-scaps-border-row bg-scaps-card-highlight px-6 py-3 text-xs font-medium tracking-wider text-scaps-text-muted uppercase @3xl:grid';
 
 const primaryButtonClassName =
   'flex h-12 items-center justify-center rounded-scaps border border-scaps-border-primary px-6 text-sm font-medium text-scaps-text-on-primary transition-colors hover:bg-scaps-card-highlight';
@@ -271,7 +271,7 @@ function CartLine({ item, draft, removing, failure, onQuantityChange, onRemove }
       <div className={infoCellClassName}>
         {/* El anillo de foco lo dibuja el h3: al del enlace lo recortaría el line-clamp. */}
         {/* Tres renglones en la línea angosta, como la card del catálogo: con dos, nombres distintos quedan cortados igual. */}
-        <h3 className="line-clamp-3 w-fit max-w-full font-display text-card wrap-break-word text-scaps-text has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-scaps-text @md:line-clamp-2">
+        <h3 className="line-clamp-3 w-fit max-w-full font-display text-cart-line wrap-break-word text-scaps-text has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-scaps-text @md:line-clamp-2">
           <Link
             id={lineNameId(item.id)}
             to={productPath}
@@ -498,14 +498,14 @@ function CartSkeleton() {
   return (
     <div aria-hidden="true" className={`${layoutClassName} motion-safe:animate-pulse`}>
       <div className={`@container ${cardClassName}`}>
-        <div className="box-content hidden h-10 rounded-t-[7px] border-b border-scaps-border-row bg-scaps-card-highlight @3xl:block" />
+        <div className="box-content hidden h-10 rounded-t-scaps-inner border-b border-scaps-border-row bg-scaps-card-highlight @3xl:block" />
         <ul className="divide-y divide-scaps-border-row">
           {Array.from({ length: 2 }, (_, i) => (
             <li key={i} className={lineClassName}>
               <div className={`${imageCellClassName} aspect-square rounded-scaps bg-scaps-placeholder`} />
               {/* Con las clases de letra del nombre y del precio + h-lh, cada barra mide su renglón. */}
               <div className={infoCellClassName}>
-                <div className="flex h-lh items-center text-card">
+                <div className="flex h-lh items-center text-cart-line">
                   <div className="h-4 w-3/4 rounded-full bg-scaps-placeholder" />
                 </div>
                 <div className="flex h-lh items-center text-sm">

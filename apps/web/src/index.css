@@ -20,9 +20,18 @@
   --text-heading--line-height: 1.05;
   --text-heading--letter-spacing: -0.01em;
   --text-heading--font-weight: 500;
-  --text-card: clamp(1.0625rem, 1.7vw, 1.25rem); /* nombre en card */
-  --text-card--line-height: 1.15;
+  --text-card: clamp(0.9375rem, 0.875rem + 0.2vw, 1.0625rem); /* nombre en card */
+  --text-card--line-height: 1.2;
   --text-card--font-weight: 600;
+  --text-card-price: clamp(1rem, 5vw, 1.5rem); /* precio en card: lo primero que se lee */
+  --text-card-price--line-height: 1.2;
+  --text-card-price--font-weight: 600;
+  --text-price: clamp(1.75rem, 4vw, 2rem); /* precio en la ficha */
+  --text-price--line-height: 1.2;
+  --text-price--font-weight: 600;
+  --text-cart-line: clamp(1.0625rem, 1.7vw, 1.25rem); /* nombre en una línea del carrito */
+  --text-cart-line--line-height: 1.15;
+  --text-cart-line--font-weight: 600;
 
   /* Fondos, de más profundo a más elevado */
   --color-scaps-page: #090909; /* Página */
@@ -47,8 +56,10 @@
   --color-scaps-border-row: #262626; /* separador de filas dentro de una card */
   --color-scaps-border-primary: #8a8a8a; /* borde de acción primaria y elemento activo */
 
-  /* Radio único del sistema (pill 99px para badges, no usado todavía) */
-  --radius-scaps: 8px;
+  /* Radio único del sistema. La guía pide 8 px, pero en campos y botones se ven muy curvos.
+     Los carteles y contadores van en píldora (rounded-full). */
+  --radius-scaps: 4px;
+  --radius-scaps-inner: calc(var(--radius-scaps) - 1px); /* lo que va pegado adentro de un borde de 1 px */
 
   /* Ancho máximo del contenido (max-w-page): 1600 px de pantalla menos el padding lateral.
      En monitores anchos el contenido queda centrado; los fondos siguen de borde a borde. */

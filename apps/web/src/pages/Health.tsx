@@ -29,7 +29,7 @@ export default function Health() {
           <button
             type="button"
             onClick={reload}
-            className="rounded-md border border-scaps-border-input px-4 py-2 text-sm text-scaps-text-secondary transition-colors hover:border-scaps-border-primary hover:text-scaps-text"
+            className="rounded-scaps border border-scaps-border-input px-4 py-2 text-sm text-scaps-text-secondary transition-colors hover:border-scaps-border-primary hover:text-scaps-text"
           >
             Reintentar
           </button>

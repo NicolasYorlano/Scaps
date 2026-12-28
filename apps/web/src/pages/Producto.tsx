@@ -57,7 +57,7 @@ const contentClassName = 'mx-auto w-full max-w-175 lg:max-w-311';
 const layoutClassName =
   'mt-6 grid grid-cols-[minmax(0,1fr)] gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-4 xl:gap-x-16';
 const headerClassName =
-  'flex flex-col gap-2 lg:col-start-2 lg:row-start-1 lg:gap-4';
+  'flex flex-col gap-3 lg:col-start-2 lg:row-start-1 lg:gap-5';
 // Más chico en una columna: en la primera pantalla de un celular entran el nombre, el precio y la foto.
 const titleClassName = 'text-heading lg:text-title';
 // self-start: sin estirarse al alto de los datos, la galería mide lo que la foto.
@@ -428,10 +428,18 @@ function ProductSkeleton() {
         {/* Cada barra, con su margen, mide lo que el renglón de texto que reemplaza. */}
         <div className={headerClassName}>
           {/* h-lh: mide un renglón del título, sea cual sea el tamaño de pantalla. */}
-          <div className={`flex h-lh items-center ${titleClassName}`}>
-            <div className="h-[0.55em] w-2/3 rounded-full bg-scaps-placeholder" />
+          <div className={titleClassName}>
+            <div className="flex h-lh items-center">
+              <div className="h-[0.55em] w-2/3 rounded-full bg-scaps-placeholder" />
+            </div>
+            {/* Desde lg, más grande y en una columna angosta, el nombre ocupa dos. */}
+            <div className="hidden h-lh items-center lg:flex">
+              <div className="h-[0.55em] w-4/5 rounded-full bg-scaps-placeholder" />
+            </div>
           </div>
-          <div className="my-1.5 h-4 w-24 rounded-full bg-scaps-placeholder" />
+          <div className="flex h-lh items-center text-price">
+            <div className="h-[0.55em] w-32 rounded-full bg-scaps-placeholder" />
+          </div>
         </div>
 
         <div className={galleryClassName}>
@@ -565,7 +573,7 @@ export default function Producto() {
                   {product.nombre}
                 </h1>
                 {/* El Sin stock va en el bloque de compra, junto al botón deshabilitado. */}
-                <p className="text-xl font-medium text-scaps-text">
+                <p className="text-price text-scaps-text">
                   {formatPrice(product.precio)}
                 </p>
               </header>
