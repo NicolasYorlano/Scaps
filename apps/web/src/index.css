@@ -118,6 +118,11 @@
   --color-scaps-feature: #facc15; /* destacar, portada */
   --color-scaps-edit: #4ade80; /* cargar, cambiar, guardar */
   --color-scaps-warning: #fb923c; /* no es una acción: falta stock en el panel · pocas unidades en la tienda */
+
+  /* Botón de Google: estos colores los fija su guía de marca, no son de la paleta. */
+  --color-google-fill: #131314;
+  --color-google-border: #8e918f;
+  --color-google-text: #e3e3e3;
 }
 
 /* Fondo de las fotos de producto: un foco, casi blanco detrás de la gorra y gris claro hacia las esquinas.

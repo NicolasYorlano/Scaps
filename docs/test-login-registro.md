@@ -12,7 +12,8 @@ Crear los archivos `apps/api/.env` y `apps/web/.env`, no vienen en el repo (est�
    - `DATABASE_URL`: la cadena de conexión de tu Neon (con "Connection pooling" **apagado** en el panel — las migraciones de Prisma no andan sobre la conexión pooled).
    - `JWT_SECRET`: cualquier string largo y aleatorio (no hace falta que sea memorable, solo que exista).
    - `ADMIN_EMAIL` / `ADMIN_PASSWORD`: los que quieras para el usuario admin del seed.
-2. `apps/web/.env`: copiá `apps/web/.env.example` a `apps/web/.env` — el valor por defecto (`http://localhost:3000/api`) ya sirve para local, no hace falta tocarlo.
+   - `GOOGLE_CLIENT_SECRET` y las seis `STORAGE_*`: te las pasan por mensaje privado. Sin ellas la API no arranca (ver "Variables de entorno" en el README).
+2. `apps/web/.env`: copiá `apps/web/.env.example` a `apps/web/.env` — los valores por defecto ya sirven para local, no hace falta tocarlos. Si tu `.env` es anterior al ingreso con Google, sumale `VITE_GOOGLE_CLIENT_ID`: sin ella, el botón no aparece.
 3. Desde la raíz del repo: `npm install`.
 4. Crear las tablas y los datos iniciales en tu Neon (desde `apps/api`):
    ```
@@ -52,12 +53,12 @@ Confirmá que arrancaron bien:
 ### 3.3 Contraseña incorrecta
 1. Ir a `/login`.
 2. Ingresar un email registrado con una contraseña equivocada.
-3. **Esperado**: mensaje de error visible en el formulario ("Credenciales inválidas"), sin pantalla rota ni redirección.
+3. **Esperado**: mensaje de error visible en el formulario ("Credenciales inválidas" y, debajo, "Si alguna vez entraste con Google, usá ese botón."), sin pantalla rota ni redirección.
 
 ### 3.4 Email ya registrado
 1. Ir a `/registro`.
 2. Completar el formulario con un email que ya se usó en 3.1.
-3. **Esperado**: mensaje de error visible ("El email ya está registrado"), y el formulario sigue usable (podés corregir el email y reintentar).
+3. **Esperado**: mensaje de error visible ("El email ya está registrado", con la misma ayuda debajo), y el formulario sigue usable (podés corregir el email y reintentar).
 
 ### 3.5 Validación de cliente (sin llegar a pedir nada al backend)
 1. En `/registro` o `/login`, intentar enviar el formulario con campos vacíos.
@@ -72,7 +73,7 @@ Confirmá que arrancaron bien:
 ### 3.7 Volver a la pantalla pedida
 1. Sin sesión, agregar una gorra desde el catálogo, abrir el carrito y tocar "Finalizar compra".
 2. **Esperado**: redirige a `/login`, que avisa que el carrito queda guardado.
-3. Ingresar con una cuenta válida (o crear una desde "Crear cuenta").
+3. Ingresar con una cuenta válida (o crear una desde "Crear cuenta", o continuar con Google).
 4. **Esperado**: va a `/pedido` con la gorra agregada, no a la landing, y el botón Atrás no regresa al formulario.
 
 ### 3.8 Sin conexión con el backend
@@ -80,3 +81,27 @@ Confirmá que arrancaron bien:
 2. **Esperado**: arriba del botón aparece un aviso gris ("No pudimos conectar con el servidor. Revisá tu conexión y volvé a intentar.") y ningún campo queda en rojo.
 3. Levantar el backend de nuevo y reenviar.
 4. **Esperado**: el aviso desaparece y el envío sigue su curso normal.
+
+### 3.9 Continuar con Google
+El front tiene que estar en `http://localhost:5173`: es la única dirección que Google acepta en desarrollo.
+1. Sin sesión, ir a `/login` (o a `/registro`) y tocar "Continuar con Google".
+2. **Esperado**: se abre la página de Google, en la misma pestaña, para elegir la cuenta.
+3. Elegir una cuenta que no hayas usado antes en Scaps.
+4. **Esperado**: vuelve a `/login`, que muestra "Ingresando con Google…" en lugar del formulario, y redirige a la landing con la sesión iniciada.
+5. Cerrar sesión y repetir con la misma cuenta.
+6. **Esperado**: Google vuelve a preguntar con qué cuenta seguir, y se entra al mismo usuario.
+
+### 3.10 Google con un email que ya tiene contraseña
+1. Crear una cuenta desde `/registro` con tu Gmail, agregar una gorra al carrito y cerrar sesión.
+2. Tocar "Continuar con Google" y elegir ese Gmail.
+3. **Esperado**: entra a la misma cuenta, con la gorra en el carrito.
+4. Cerrar sesión e ingresar con ese email y la contraseña del paso 1.
+5. **Esperado**: "Credenciales inválidas", porque al entrar con Google la contraseña se anula.
+
+El admin entra solo con contraseña: si su email es de Google, al volver se lee "Ya tenés una cuenta con ese email. Ingresá con tu contraseña."
+
+### 3.11 Arrepentirse en la página de Google
+1. Tocar "Continuar con Google" y volver con el botón Atrás del navegador.
+2. **Esperado**: aparece `/login` sin ningún error, y el botón se puede tocar de nuevo.
+3. Con una cuenta que nunca entró a Scaps, tocar "Cancelar" cuando Google pide permiso.
+4. **Esperado**: lo mismo, sin ningún error.
