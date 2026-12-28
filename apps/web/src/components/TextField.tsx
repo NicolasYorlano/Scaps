@@ -13,15 +13,15 @@ type Props = InputProps & {
   error?: string | null;
   /** Lo marca en rojo sin mensaje propio: el error se lee en otro campo. */
   invalid?: boolean;
-  hint?: string;
-  /** Un botón al lado del input, como el Guardar del texto alternativo en la galería. Si no entra, baja. */
-  action?: ReactNode;
+  hint?: ReactNode;
+  /** Un signo adentro del campo, adelante de lo escrito, como el $ del precio. */
+  symbol?: string;
   /** Lo que va debajo del mensaje, como "Mostrar contraseña". */
   children?: ReactNode;
 };
 
 /** Campo de un formulario: etiqueta, input y su ayuda o su error. */
-export default function TextField({ id, label, onChange, error, invalid = false, hint, action, children, ...input }: Props) {
+export default function TextField({ id, label, onChange, error, invalid = false, hint, symbol, children, ...input }: Props) {
   const marked = invalid || Boolean(error);
   // El mensaje queda atado al input: un lector de pantalla lo lee al entrar al campo.
   const messageId = `${id}-message`;
@@ -36,7 +36,7 @@ export default function TextField({ id, label, onChange, error, invalid = false,
       onChange={(e) => onChange(e.target.value)}
       aria-invalid={marked ? true : undefined}
       aria-describedby={error || hint ? messageId : undefined}
-      className={`h-11 rounded-scaps border ${marked ? 'border-scaps-error' : 'border-scaps-border-input'} bg-scaps-sunken px-3.5 text-base text-scaps-text md:text-sm ${action ? 'min-w-0 flex-[1_1_10rem]' : ''}`}
+      className={`h-11 rounded-scaps border ${marked ? 'border-scaps-error' : 'border-scaps-border-input'} bg-scaps-sunken px-3.5 text-base text-scaps-text md:text-sm ${symbol ? 'w-full pl-7' : ''}`}
     />
   );
 
@@ -48,10 +48,12 @@ export default function TextField({ id, label, onChange, error, invalid = false,
       >
         {label}
       </label>
-      {action ? (
-        <div className="flex flex-wrap gap-2">
+      {symbol ? (
+        <div className="relative">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-base text-scaps-text-muted md:text-sm">
+            {symbol}
+          </span>
           {field}
-          {action}
         </div>
       ) : (
         field

@@ -1,4 +1,4 @@
-/** Flecha de Subir y, con `down`, de Bajar, en la galería del panel. El tamaño lo pone quien lo usa, con `className`. */
+/** Flecha hacia arriba y, con `down`, hacia abajo: mueve las fotos en el panel y, girada, vuelve al listado. El tamaño lo pone quien lo usa, con `className`. */
 export default function ArrowIcon({ className = '', down = false }: { className?: string; down?: boolean }) {
   return (
     <svg

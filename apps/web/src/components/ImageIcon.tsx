@@ -1,4 +1,4 @@
-/** Foto de Hacer portada y del lugar de la imagen nueva, en la galería del panel. El tamaño lo pone quien lo usa, con `className`. */
+/** Foto de Hacer portada, en la galería del panel. El tamaño lo pone quien lo usa, con `className`. */
 export default function ImageIcon({ className = '' }: { className?: string }) {
   return (
     <svg

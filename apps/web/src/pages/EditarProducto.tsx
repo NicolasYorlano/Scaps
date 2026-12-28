@@ -1,236 +1,442 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
-import FileField from '../components/FileField';
-import FormAlert from '../components/FormAlert';
-import GalleryEditor from '../components/GalleryEditor';
+import ArrowIcon from '../components/ArrowIcon';
+import ConfirmDialog from '../components/ConfirmDialog';
+import ModelField, { type ModelEdit } from '../components/ModelField';
+import PanelSection from '../components/PanelSection';
+import PhotoGallery from '../components/PhotoGallery';
+import ProductDialogs, { type ProductDialog } from '../components/ProductDialogs';
 import ProductFields from '../components/ProductFields';
-import ProductFormSkeleton from '../components/ProductFormSkeleton';
-import SubmitButton from '../components/SubmitButton';
-import { useApiAction, useApiQuery } from '../hooks/useApi';
+import ProductMenu, { type ProductAction } from '../components/ProductMenu';
+import SaveBar from '../components/SaveBar';
+import StoreLink from '../components/StoreLink';
+import { useApiQuery } from '../hooks/useApi';
 import { usePanelPage } from '../hooks/usePanelPage';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
 import { adminListPath, rememberEdited } from '../lib/admin-list';
 import { api, sentence, toApiError } from '../lib/api';
 import { focusField } from '../lib/forms';
-import {
-  productFieldsInput,
-  validateProductFields,
-  type ProductFieldsInput,
-  type ProductFieldsValues,
-} from '../lib/product-fields';
-import { uploadModel } from '../lib/uploads';
+import { galleryChanged, syncGallery } from '../lib/gallery-sync';
+import { reactivateProduct } from '../lib/product-actions';
+import {PRODUCT_FIELD_IDS, changedFields, productFieldsInput, validateProductFields, type ProductFieldsInput, type ProductFieldsValues} from '../lib/product-fields';
+import { editableGallery, firstInvalidPhoto, keptPhotos, type Gallery } from '../lib/product-images';
+import { uploadImage, uploadModel } from '../lib/uploads';
+import { useToastStore } from '../stores/toast-store';
 import type { ProductDetail } from '../types/product';
 
-const MODEL_ID = 'product-modelo';
-const CONTENT_ID = 'contenido';
+const TITLE_ID = 'edit-title';
+const SAVE_ID = 'edit-save';
 
-const pageClassName = 'flex flex-1 justify-center bg-scaps-canvas px-6 py-8 lg:px-12 lg:py-12';
-// No encontrado y error: el mensaje centrado, como en la ficha.
-const messagePageClassName =
-  'flex flex-1 flex-col items-center justify-center gap-4 bg-scaps-canvas px-6 py-8 text-center lg:px-12 lg:py-12';
-const cardClassName = 'h-fit w-full max-w-180 rounded-scaps border border-scaps-border bg-scaps-card p-6 sm:p-8';
+// Sin aire abajo: lo pone la barra de guardar, que tiene su lugar siempre reservado.
+const pageClassName = 'flex flex-1 flex-col bg-scaps-canvas px-6 pt-6 md:pt-7 lg:px-12';
+const contentClassName = 'mx-auto flex w-full max-w-311 flex-col';
+// Una columna; desde lg, el modelo y la tienda al costado. En el medio, esos dos lado a lado, abajo.
+const layoutClassName = 'mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:items-start';
+const sideClassName = 'grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 md:grid-cols-2 md:items-start lg:grid-cols-1';
 
-const backLinkClassName =
-  'inline-flex min-h-11 items-center text-sm font-medium text-scaps-text-secondary underline underline-offset-4 transition-colors hover:text-scaps-text';
-const primaryButtonClassName =
-  'flex h-12 items-center justify-center rounded-scaps border border-scaps-border-primary px-6 text-sm font-medium text-scaps-text-on-primary transition-colors hover:bg-scaps-card-highlight';
-const labelClassName = 'text-xs font-medium uppercase tracking-[0.06em] text-scaps-text-muted';
-
-// Los carteles del listado del panel (pages/Admin.tsx).
+const secondaryButtonClassName =
+  'h-11 justify-center rounded-scaps border border-scaps-border-input px-5 text-sm font-medium whitespace-nowrap text-scaps-text-secondary transition-colors hover:border-scaps-border-primary hover:bg-scaps-card-highlight hover:text-scaps-text-on-primary';
 const badgeClassName =
-  'rounded-full border px-2 py-0.5 text-[11px] font-medium tracking-wider whitespace-nowrap uppercase';
-const inactiveBadgeClassName = `${badgeClassName} border-scaps-border-input bg-scaps-canvas text-scaps-text-secondary`;
-const featuredBadgeClassName = `${badgeClassName} border-scaps-page/15 bg-scaps-feature text-scaps-page`;
+  'rounded-full border border-scaps-page/15 bg-scaps-feature px-2 py-0.5 text-[11px] leading-4 font-medium tracking-wider whitespace-nowrap text-scaps-page uppercase';
+const termClassName = 'text-xs font-medium tracking-[0.06em] text-scaps-text-muted uppercase';
 
-/** El archivo elegido y, cuando ya subió, su URL: si falla el PATCH, al reintentar no se vuelve a subir. */
-type PickedModel = { file: File; url: string | null };
+// Lo que se puede cambiar, por su campo en el contrato. La barra lo nombra así y en este orden.
+const PART_NAMES = { nombre: 'nombre', descripcion: 'descripción', precio: 'precio', stock: 'stock', imagenes: 'fotos', glb_url: 'modelo 3D' };
+type Part = keyof typeof PART_NAMES;
 
-type UpdateProductBody = Partial<ProductFieldsValues & { glb_url: string }>;
+// El modelo guardado, sin otro elegido.
+const SAVED_MODEL: ModelEdit = { picked: null, rejected: null };
 
-/** El nombre del archivo: el final de la URL. */
-function fileName(url: string) {
-  return url.slice(url.lastIndexOf('/') + 1);
+const listFormat = new Intl.ListFormat('es-AR');
+const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' });
+
+/** El guardado se frenó: el texto va en la barra. */
+class SaveStopped extends Error {
+  /** A dónde va el foco: Guardar, o el campo que hay que mirar. */
+  readonly focusId: string;
+  /** El archivo que no se pudo subir. */
+  readonly file: File | null;
+
+  constructor(message: string, focusId = SAVE_ID, file: File | null = null) {
+    super(message);
+    this.focusId = focusId;
+    this.file = file;
+  }
 }
 
-/** Los campos cuyo valor, ya en el formato del contrato, es distinto del cargado. */
-function changedFields(values: ProductFieldsValues, saved: ProductDetail): UpdateProductBody {
-  const changes: UpdateProductBody = {};
-  if (values.nombre !== saved.nombre) changes.nombre = values.nombre;
-  // Borrada va como null, que es como el contrato la borra.
-  if ((values.descripcion ?? '') !== (saved.descripcion ?? '')) changes.descripcion = values.descripcion;
-  if (values.precio !== saved.precio) changes.precio = values.precio;
-  if (values.stock !== saved.stock) changes.stock = values.stock;
-  return changes;
+/** La vuelta al listado, como estaba al salir. En el mismo lugar en toda la edición, también si no carga. */
+function BackLink() {
+  return (
+    <Link
+      to={adminListPath(useLocation().state)}
+      className="-my-2 inline-flex min-h-11 items-center gap-2 self-start text-sm font-medium text-scaps-text-secondary transition-colors hover:text-scaps-text"
+    >
+      <ArrowIcon className="size-4 -rotate-90" />
+      Productos
+    </Link>
+  );
 }
 
 type FormProps = {
   product: ProductDetail;
-  /** El listado, como estaba al salir. */
-  listPath: string;
   /** Lo que devolvió el guardado: la pantalla actualiza el título de la pestaña. */
   onSaved: (product: ProductDetail) => void;
 };
 
-/** El formulario, con el producto ya cargado: arranca con sus valores. */
-function EditForm({ product, listPath, onSaved }: FormProps) {
-  // Lo último guardado: contra esto se compara lo escrito. Al guardar, pasa a ser lo que devuelve el PATCH.
+/** La edición, con el producto ya cargado. Todo se cambia en la pantalla y se guarda junto. */
+function EditForm({ product, onSaved }: FormProps) {
+  // Lo guardado: contra esto se compara lo que hay en la pantalla.
   const [saved, setSaved] = useState(product);
   const [fields, setFields] = useState<ProductFieldsInput>(() => productFieldsInput(product));
-  const [model, setModel] = useState<PickedModel | null>(null);
+  const [gallery, setGallery] = useState<Gallery>(() => editableGallery(product));
+  const [model, setModel] = useState(SAVED_MODEL);
+  // Lo que mandó un guardado que se cortó: pudo llegar o no, así que sigue pendiente aunque se deshaga a mano.
+  const [unsure, setUnsure] = useState<Part[]>([]);
+
   const [submitAttempted, setSubmitAttempted] = useState(false);
-  // Qué se está haciendo: lo dice el botón. null mientras no se guarda.
+  // Qué se está haciendo: lo dice la barra. null mientras no se guarda.
   const [progress, setProgress] = useState<string | null>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [updateFailed, setUpdateFailed] = useState(false);
-  const [justSaved, setJustSaved] = useState(false);
-  const [galleryDirty, setGalleryDirty] = useState(false);
+  // Por qué se frenó el último guardado.
+  const [stopped, setStopped] = useState<SaveStopped | null>(null);
+  const [discarding, setDiscarding] = useState(false);
+  const [dialog, setDialog] = useState<ProductDialog | null>(null);
 
-  const update = useApiAction((body: UpdateProductBody) =>
-    api.patch<ProductDetail>(`/products/${saved.id}`, body),
-  );
+  // 404: no hay destacado. Solo hace falta para decir cuál sale al destacar este.
+  const featured = useApiQuery<ProductDetail>('/products/featured');
 
-  // Un doble clic no guarda dos veces: el estado no llega a cambiar entre los dos.
-  const inFlight = useRef(false);
-  // Si se sale a mitad del guardado, la pantalla ya no se actualiza.
-  const mounted = useRef(true);
+  // El guardado en curso: con un doble clic no empieza otro, y al salir de la pantalla se corta.
+  const running = useRef<AbortController | null>(null);
+  useEffect(() => () => running.current?.abort(), []);
 
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-
+  // A dónde va el foco al terminar de guardar: hasta entonces, los campos no lo reciben.
+  const focusAfter = useRef<string | null>(null);
   const saving = progress !== null;
-  const fieldsResult = validateProductFields(fields);
-  const changes = fieldsResult.values ? changedFields(fieldsResult.values, saved) : null;
-  // Con un campo inválido, lo escrito ya no es lo cargado: el botón se habilita para mostrar el error.
-  const dirty = model !== null || changes === null || Object.keys(changes).length > 0;
-  const unsaved = useUnsavedChanges(dirty || galleryDirty);
+  useEffect(() => {
+    const id = focusAfter.current;
+    if (id === null || saving) return;
+    focusAfter.current = null;
+    focusField(id, { preventScroll: id === TITLE_ID });
+  }, [saving]);
 
-  const alertMessages = uploadError ? [uploadError] : updateFailed && update.error ? update.error.messages : null;
+  const { values, errors, firstInvalid } = validateProductFields(fields);
+  const invalidId = firstInvalid ?? firstInvalidPhoto(gallery);
+  const missing = submitAttempted && invalidId !== null ? 'Revisá lo que está marcado en rojo.' : null;
 
-  function selectModel(files: File[]) {
-    // Un archivo nuevo descarta la URL del anterior.
-    setModel({ file: files[0], url: null });
+  const stockMoved = stopped?.focusId === PRODUCT_FIELD_IDS.stock;
+  const pending = new Set<Part>([...unsure, ...changedFields(fields, saved)]);
+  // Aunque el stock de ahora sea justo el escrito, hay que volver a mirarlo.
+  if (stockMoved) pending.add('stock');
+  if (galleryChanged(saved.imagenes, gallery)) pending.add('imagenes');
+  if (model.picked) pending.add('glb_url');
+  const unsaved = (Object.keys(PART_NAMES) as Part[]).filter((part) => pending.has(part));
+  const unsavedList = listFormat.format(unsaved.map((part) => PART_NAMES[part]));
+
+  const dirty = unsaved.length > 0;
+  const leaving = useUnsavedChanges(dirty);
+
+  // Lo que falló, o lo que faltaba, ya no importa si se deshizo todo a mano o se sacó el archivo que no subió.
+  const failedFile = stopped?.file ?? null;
+  const failedGone = failedFile !== null && ![model.picked, ...keptPhotos(gallery)].some((item) => item?.file === failedFile);
+  if (stopped && (!dirty || failedGone)) setStopped(null);
+  if (submitAttempted && !dirty) setSubmitAttempted(false);
+
+  /** Los datos y el modelo pasan a ser los guardados. */
+  function showSaved(next: ProductDetail) {
+    setSaved(next);
+    setFields(productFieldsInput(next));
+    setModel(SAVED_MODEL);
+    onSaved(next);
+  }
+
+  /** La pantalla entera pasa a mostrar lo guardado. */
+  function reset(next: ProductDetail) {
+    showSaved(next);
+    setGallery(editableGallery(next));
+    setUnsure([]);
+    setSubmitAttempted(false);
+    setStopped(null);
+  }
+
+  /** El stock baja con cada compra: pisarlo con un total viejo devolvería lo que ya se vendió. */
+  async function checkStock(total: number) {
+    const { stock } = await api.get<ProductDetail>(`/admin/products/${saved.id}`);
+    // El total escrito también vale si pudo dejarlo un guardado que se cortó.
+    if (stock === saved.stock || (stock === total && unsure.includes('stock'))) return;
+    setSaved((prev) => ({ ...prev, stock }));
+    throw new SaveStopped('El stock cambió mientras editabas. Revisá el total y volvé a guardar.', PRODUCT_FIELD_IDS.stock);
+  }
+
+  async function upload(file: File, send: (file: File) => Promise<string>, signal: AbortSignal): Promise<string> {
+    signal.throwIfAborted();
+    try {
+      return await send(file);
+    } catch (error) {
+      throw new SaveStopped(`No se pudo subir ${file.name}. ${sentence(toApiError(error).message)}`, SAVE_ID, file);
+    }
+  }
+
+  /**
+   * Primero suben los archivos, después van los datos y al final las fotos. Lo que sale bien queda anotado en el
+   * estado: si algo falla, volver a guardar sigue desde ahí. Con `signal` cortada, lo que falta no sigue.
+   */
+  async function save(input: ProductFieldsValues, signal: AbortSignal): Promise<ProductDetail> {
+    const stockPending = unsaved.includes('stock');
+    if (stockPending) await checkStock(input.stock);
+
+    const { picked } = model;
+    let glbUrl = picked?.url ?? saved.glb_url;
+    if (picked?.url === null) {
+      setProgress('Subiendo el modelo…');
+      glbUrl = await upload(picked.file, uploadModel, signal);
+      setModel({ ...model, picked: { ...picked, url: glbUrl } });
+    }
+
+    let { photos } = gallery;
+    const newPhotos = photos.flatMap(({ key, file, url, removed }) => (file && url === null && !removed ? [{ key, file }] : []));
+    for (const [i, { key, file }] of newPhotos.entries()) {
+      setProgress(newPhotos.length === 1 ? 'Subiendo la foto…' : `Subiendo la foto ${i + 1} de ${newPhotos.length}…`);
+      const url = await upload(file, uploadImage, signal);
+      photos = photos.map((photo) => (photo.key === key ? { ...photo, url } : photo));
+      setGallery({ ...gallery, photos });
+    }
+
+    setProgress('Guardando…');
+    // Subir archivos puede llevar un rato: se vuelve a mirar.
+    if (stockPending && (picked?.url === null || newPhotos.length > 0)) await checkStock(input.stock);
+
+    let current = saved;
+    const data = unsaved.filter((part) => part !== 'imagenes');
+    if (data.length > 0) {
+      signal.throwIfAborted();
+      setUnsure([...unsure, ...data]);
+      const next = { ...input, glb_url: glbUrl };
+      current = await api.patch<ProductDetail>(`/products/${saved.id}`, Object.fromEntries(data.map((part) => [part, next[part]])));
+      showSaved(current);
+    }
+
+    if (unsaved.includes('imagenes')) {
+      setUnsure(['imagenes']);
+      current = await syncGallery(saved.id, { ...gallery, photos }, signal);
+    }
+    return current;
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     // El botón usa aria-disabled, que no frena el envío.
-    if (inFlight.current || !dirty) return;
+    if (running.current || !dirty) return;
 
     setSubmitAttempted(true);
-    setUploadError(null);
-    setUpdateFailed(false);
-    setJustSaved(false);
-
-    if (fieldsResult.firstInvalid || !changes) {
-      if (fieldsResult.firstInvalid) focusField(fieldsResult.firstInvalid);
+    setStopped(null);
+    if (invalidId !== null || !values) {
+      if (invalidId !== null) focusField(invalidId);
       return;
     }
 
-    inFlight.current = true;
+    const run = new AbortController();
+    running.current = run;
+    setProgress('Guardando…');
+    // Los campos se traban mientras se guarda: el foco va al botón en vez de perderse.
+    focusField(SAVE_ID);
 
     try {
-      // Primero el modelo nuevo, si hay: su URL viaja en el mismo PATCH.
-      let glbUrl = model?.url ?? null;
-      if (model && glbUrl === null) {
-        setProgress('Subiendo el modelo…');
-        try {
-          glbUrl = await uploadModel(model.file);
-        } catch (error) {
-          setUploadError(`No se pudo subir ${model.file.name}. ${sentence(toApiError(error).message)}`);
-          return;
-        }
-        if (!mounted.current) return;
-        const url = glbUrl;
-        setModel((prev) => (prev?.file === model.file ? { ...prev, url } : prev));
-      }
-
-      setProgress('Guardando…');
-      // Solo lo que cambió.
-      const product = await update.run({ ...changes, ...(glbUrl !== null && { glb_url: glbUrl }) });
-      if (!mounted.current) return;
-      if (product) {
-        setSaved(product);
-        onSaved(product);
-        setFields(productFieldsInput(product));
-        setModel(null);
-        setSubmitAttempted(false);
-        setJustSaved(true);
-      } else {
-        setUpdateFailed(true);
-      }
+      const next = await save(values, run.signal);
+      run.signal.throwIfAborted();
+      reset(next);
+      useToastStore.getState().show({
+        message: 'Cambios guardados',
+        ...(next.activo && { link: { to: `/producto/${next.slug}`, label: 'Ver en la tienda' } }),
+      });
+      // La barra se va: el foco pasa al título.
+      focusAfter.current = TITLE_ID;
+    } catch (error) {
+      const reason = error instanceof SaveStopped ? error : new SaveStopped(sentence(toApiError(error).message));
+      setStopped(reason);
+      focusAfter.current = reason.focusId;
     } finally {
-      inFlight.current = false;
-      if (mounted.current) setProgress(null);
+      running.current = null;
+      setProgress(null);
     }
   }
 
-  return (
-    <div className={cardClassName}>
-      <Link to={listPath} className={`${backLinkClassName} self-start`}>
-        Volver al panel
-      </Link>
+  // Con ConfirmDialog: si falla, rechaza y el error se ve adentro del diálogo.
+  async function discard() {
+    // Después de un corte, qué quedó guardado lo sabe el servidor.
+    reset(unsure.length > 0 ? await api.get<ProductDetail>(`/admin/products/${saved.id}`) : saved);
+    requestAnimationFrame(() => focusField(TITLE_ID, { preventScroll: true }));
+  }
 
-      {/* Lo que no se edita acá. */}
-      <h1 className="mt-2 font-display text-heading wrap-break-word text-scaps-text">{saved.nombre}</h1>
-      <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-scaps-text-secondary">
-        <span className="sr-only">Estado: </span>
-        {saved.activo ? <span>A la venta</span> : <span className={inactiveBadgeClassName}>De baja</span>}
-        {saved.destacado && <span className={featuredBadgeClassName}>Destacado</span>}
-      </p>
-      <div className="mt-4 flex flex-col gap-1">
-        <p className={labelClassName}>Slug</p>
-        <p className="text-sm wrap-break-word text-scaps-text">{saved.slug}</p>
-        <p className="text-xs text-scaps-text-muted">
-          No cambia aunque cambie el nombre, así la URL de la ficha queda estable.
-        </p>
+  // Lo del menú se guarda en el momento, sin tocar lo que se está editando.
+  async function applyAction(action: ProductAction) {
+    if (action === 'feature') setSaved((prev) => ({ ...prev, destacado: true }));
+    if (action === 'reactivate') setSaved((prev) => ({ ...prev, activo: true }));
+    if (action === 'deactivate') setSaved((prev) => ({ ...prev, activo: false, destacado: false }));
+    await featured.refresh();
+  }
+
+  function handleAction(action: ProductAction) {
+    if (action === 'reactivate') void reactivateProduct(saved, () => applyAction(action));
+    else setDialog({ action, product: saved });
+  }
+
+  const storePath = `/producto/${saved.slug}`;
+
+  return (
+    <>
+      <div className={contentClassName}>
+        <BackLink />
+
+        <header className="mt-2 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 id={TITLE_ID} tabIndex={-1} className="font-display text-heading wrap-break-word text-scaps-text outline-none">
+              {saved.nombre}
+            </h1>
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-scaps-text-secondary">
+              {saved.activo ? 'A la venta' : 'De baja: no se ve en la tienda'}
+              {saved.destacado && <span className={badgeClassName}>Destacado</span>}
+            </p>
+          </div>
+          {/* inert: lo del menú no se cruza con un guardado en curso. */}
+          <div inert={saving} className="-mr-3.5 flex shrink-0 items-center gap-1 max-md:-mt-1">
+            {saved.activo && (
+              <StoreLink to={storePath} className={`max-md:hidden ${secondaryButtonClassName}`}>
+                Ver en la tienda
+              </StoreLink>
+            )}
+            <ProductMenu product={saved} onAction={handleAction} editing />
+          </div>
+        </header>
       </div>
 
       {/* noValidate: los avisos los da el formulario, no el globo del navegador. */}
-      <form noValidate className="mt-6 flex flex-col gap-6" onSubmit={(e) => void handleSubmit(e)}>
+      <form noValidate className="flex flex-1 flex-col" onSubmit={(e) => void handleSubmit(e)}>
         {/* Deshabilitado mientras se guarda. El botón queda afuera: con aria-disabled conserva el foco. */}
-        <fieldset disabled={saving} className="flex min-w-0 flex-col gap-6">
-          <ProductFields value={fields} onChange={setFields} submitAttempted={submitAttempted} />
+        {/* pointer-events-none: tampoco recibe archivos arrastrados. scroll-mb: la barra no tapa el mensaje del campo. */}
+        <fieldset
+          disabled={saving}
+          className={`w-full min-w-0 transition-opacity [&_input]:scroll-mb-10 [&_textarea]:scroll-mb-10 ${saving ? 'pointer-events-none opacity-60 delay-150' : ''}`}
+        >
+          <div className={contentClassName}>
+            <div className={layoutClassName}>
+              <div className="grid min-w-0 gap-4 sm:gap-6">
+                <PanelSection id="data-title" title="Datos">
+                  <ProductFields value={fields} onChange={setFields} submitAttempted={submitAttempted} saved={saved} stockMoved={stockMoved} />
+                </PanelSection>
+                <PhotoGallery
+                  gallery={gallery}
+                  onChange={setGallery}
+                  productName={errors.nombre === null ? fields.nombre.trim() : saved.nombre}
+                  submitAttempted={submitAttempted}
+                  failedFile={failedFile}
+                />
+              </div>
 
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-              <p className={labelClassName}>Modelo 3D</p>
-              <p className="text-sm wrap-break-word text-scaps-text">{fileName(saved.glb_url)}</p>
-            </div>
-            <div className="flex flex-col gap-2">
-              <FileField
-                id={MODEL_ID}
-                label="Reemplazar modelo"
-                kind="model"
-                onSelect={selectModel}
-                hint="Comprimido con Draco, hasta 20 MB"
-                disabled={saving}
-              />
-              {model && <p className="text-sm wrap-break-word text-scaps-text">{model.file.name}</p>}
+              <div className={sideClassName}>
+                <ModelField
+                  url={saved.glb_url}
+                  productName={saved.nombre}
+                  value={model}
+                  onChange={setModel}
+                  failedFile={failedFile}
+                />
+                <PanelSection id="store-title" title="En la tienda">
+                  <dl className="flex flex-col gap-4 text-sm">
+                    <div className="flex flex-col gap-1">
+                      <dt className={termClassName}>Ruta</dt>
+                      <dd className="min-w-0 wrap-break-word text-scaps-text">
+                        {saved.activo ? (
+                          <StoreLink to={storePath} className="-my-3 max-w-full py-3 underline underline-offset-4">
+                            <span className="min-w-0 break-all">{storePath}</span>
+                          </StoreLink>
+                        ) : (
+                          storePath
+                        )}
+                      </dd>
+                      <dd className="text-balance text-scaps-text-muted">La ruta no cambia aunque cambies el nombre.</dd>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <dt className={termClassName}>Creado</dt>
+                      <dd className="text-scaps-text">{dateFormat.format(new Date(saved.creado_en))}</dd>
+                    </div>
+                  </dl>
+                </PanelSection>
+              </div>
             </div>
           </div>
         </fieldset>
 
-        {alertMessages && <FormAlert messages={alertMessages} />}
-
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-          <SubmitButton filled loading={saving} loadingLabel={progress ?? ''} disabled={!dirty}>
-            Guardar cambios
-          </SubmitButton>
-          {/* Siempre montado: un lector de pantalla anuncia que se guardó. Al volver a editar, se va. */}
-          <p role="status" className="text-center text-sm text-scaps-text-secondary sm:text-left">
-            {justSaved && !dirty ? 'Cambios guardados' : ''}
-          </p>
-        </div>
+        <SaveBar
+          saveId={SAVE_ID}
+          unsaved={unsavedList}
+          progress={progress}
+          problem={stopped?.message ?? missing}
+          onDiscard={() => setDiscarding(true)}
+        />
       </form>
 
-      {/* Las imágenes no van en el formulario: cada acción se guarda en el momento. */}
-      <GalleryEditor productId={product.id} initialImages={product.imagenes} onDirtyChange={setGalleryDirty} />
+      {/* Afuera del formulario: el del stock tiene el suyo. */}
+      {dialog && (
+        <ProductDialogs
+          dialog={dialog}
+          featured={featured.data}
+          onChanged={() => applyAction(dialog.action)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      <ConfirmDialog
+        open={discarding}
+        title="¿Descartar los cambios?"
+        message={
+          <>
+            <p>Se pierde lo que no guardaste: {unsavedList}.</p>
+            {unsure.length > 0 && <p>Lo que ya se guardó queda.</p>}
+          </>
+        }
+        confirmLabel="Descartar"
+        cancelLabel="Seguir editando"
+        onConfirm={discard}
+        onClose={() => setDiscarding(false)}
+      />
+      {leaving.dialog}
+    </>
+  );
+}
 
-      {unsaved.dialog}
+// Misma forma que la edición cargada: nada salta cuando llega.
+function EditSkeleton() {
+  const bar = (className: string) => <div className={`rounded-full bg-scaps-placeholder ${className}`} />;
+  const box = (className: string, children?: ReactNode) => (
+    <div className={`rounded-scaps border border-scaps-border bg-scaps-card p-4 sm:p-6 ${className}`}>{children}</div>
+  );
+
+  return (
+    <div className={contentClassName}>
+      <BackLink />
+      <div aria-hidden="true" className="motion-safe:animate-pulse">
+        <div className="mt-2 flex h-lh items-center font-display text-heading">{bar('h-6 w-2/3 max-w-80')}</div>
+        <div className="mt-2 flex h-5 items-center">{bar('h-3 w-20')}</div>
+        <div className={layoutClassName}>
+          <div className="grid gap-4 sm:gap-6">
+            {box(
+              '',
+              <>
+                <div className="mb-4 flex h-7 items-center">{bar('h-4 w-16')}</div>
+                {['h-11', 'h-41.5 md:h-20.5', 'h-11'].map((height, i) => (
+                  <div key={i} className="mt-4 flex flex-col gap-1.5">
+                    {bar('my-0.5 h-3 w-20')}
+                    <div className={`rounded-scaps bg-scaps-placeholder ${height}`} />
+                  </div>
+                ))}
+              </>,
+            )}
+            {box('h-160')}
+          </div>
+          <div className={sideClassName}>
+            {box('h-110.75')}
+            {box('h-53.5')}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -238,11 +444,11 @@ function EditForm({ product, listPath, onSaved }: FormProps) {
 /** Mientras se verifica la sesión: lo mismo que se ve al cargar. */
 export function EditarProductoSkeleton() {
   return (
-    <main className={pageClassName}>
+    <main data-stable-scrollbar className={pageClassName}>
       <p role="status" className="sr-only">
         Cargando producto…
       </p>
-      <ProductFormSkeleton />
+      <EditSkeleton />
     </main>
   );
 }
@@ -250,7 +456,6 @@ export function EditarProductoSkeleton() {
 /** Edición de un producto, activo o inactivo. La ruta está protegida con RequireAdmin. */
 export default function EditarProducto() {
   const { id = '' } = useParams<{ id: string }>();
-  const listPath = adminListPath(useLocation().state);
 
   // Al volver, su fila queda a la vista.
   useEffect(() => rememberEdited(id), [id]);
@@ -269,37 +474,40 @@ export default function EditarProducto() {
   function retry() {
     reload();
     // El botón desaparece al reintentar: el foco va al contenido en vez de perderse.
-    focusField(CONTENT_ID, { preventScroll: true });
+    focusField('contenido', { preventScroll: true });
   }
 
   return (
-    <main className={!loading && (notFound || error || !data) ? messagePageClassName : pageClassName}>
+    <main data-stable-scrollbar className={pageClassName}>
       {/* Siempre montado: un lector de pantalla oye la carga. Del error avisa su propio alert. */}
       <p role="status" className="sr-only">
         {loading ? 'Cargando producto…' : ''}
       </p>
 
       {loading ? (
-        <ProductFormSkeleton />
-      ) : notFound ? (
-        <>
-          <h1 className="font-display text-heading text-scaps-text">Producto no encontrado</h1>
-          <Link to={listPath} className={backLinkClassName}>
-            Volver al panel
-          </Link>
-        </>
-      ) : error || !data ? (
-        <>
-          <p role="alert" className="text-sm text-scaps-text-secondary">
-            {error?.message ?? 'No se pudo cargar el producto.'}
-          </p>
-          <button type="button" onClick={retry} className={primaryButtonClassName}>
-            Reintentar
-          </button>
-        </>
-      ) : (
+        <EditSkeleton />
+      ) : data ? (
         // Por id: otro producto arranca de cero; volver a pedir el mismo no pisa lo que se está editando.
-        <EditForm key={data.id} product={data} listPath={listPath} onSaved={setSaved} />
+        <EditForm key={data.id} product={data} onSaved={setSaved} />
+      ) : (
+        <div className={`${contentClassName} flex-1`}>
+          <BackLink />
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 pb-16 text-center">
+            <h1 className="font-display text-heading text-scaps-text">
+              {notFound ? 'Producto no encontrado' : 'No pudimos cargar el producto'}
+            </h1>
+            {!notFound && (
+              <>
+                <p role="alert" className="text-sm text-scaps-text-secondary">
+                  {sentence(error?.message ?? 'Volvé a intentar en un momento')}
+                </p>
+                <button type="button" onClick={retry} className={`mt-3 ${secondaryButtonClassName}`}>
+                  Reintentar
+                </button>
+              </>
+            )}
+          </div>
+        </div>
       )}
     </main>
   );

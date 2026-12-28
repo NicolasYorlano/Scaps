@@ -13,12 +13,14 @@ type Props = {
   product: ProductDetail;
   onAction: (action: ProductAction) => void;
   className?: string;
+  /** En la edición: el stock ya tiene su campo, y Ver en la tienda va al lado del menú donde entra. */
+  editing?: boolean;
   /** Renglones que van primero, si la pantalla suma alguno. */
   children?: ReactNode;
 };
 
 /** El menú ⋯ de un producto: todo lo que se hace sin entrar a editarlo. */
-export default function ProductMenu({ product, onAction, className, children }: Props) {
+export default function ProductMenu({ product, onAction, className, editing = false, children }: Props) {
   const action = (name: ProductAction, label: string, icon: ReactNode, colorClassName = '') => (
     <button type="button" onClick={() => onAction(name)} className={`${menuItemClassName} ${colorClassName}`}>
       {icon}
@@ -33,10 +35,10 @@ export default function ProductMenu({ product, onAction, className, children }: 
       className={className}
     >
       {children}
-      <li>{action('stock', 'Cambiar stock', <StockIcon className="size-4 shrink-0 text-scaps-edit" />)}</li>
+      {!editing && <li>{action('stock', 'Cambiar stock', <StockIcon className="size-4 shrink-0 text-scaps-edit" />)}</li>}
       {/* Dado de baja no tiene ficha, y el contrato no deja destacarlo. */}
       {product.activo && (
-        <li>
+        <li className={editing ? 'md:hidden' : ''}>
           <StoreLink to={`/producto/${product.slug}`} iconFirst className={menuItemClassName}>
             Ver en la tienda
           </StoreLink>

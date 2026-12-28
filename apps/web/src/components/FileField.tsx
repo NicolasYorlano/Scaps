@@ -21,7 +21,7 @@ type Props = {
 };
 
 /**
- * Campo para elegir archivos del panel: el alta, la edición y la galería. Es el
+ * Campo para elegir archivos en el alta de un producto. Es el
  * input nativo con el botón estilado, así anda con el teclado sin trucos.
  * Valida antes de subir y muestra el motivo de los archivos que rechaza.
  */

@@ -1,4 +1,4 @@
-/** Tacho de Borrar, en la galería del panel. El tamaño lo pone quien lo usa, con `className`. */
+/** Tacho de Quitar, en la galería del panel. El tamaño lo pone quien lo usa, con `className`. */
 export default function TrashIcon({ className = '' }: { className?: string }) {
   return (
     <svg

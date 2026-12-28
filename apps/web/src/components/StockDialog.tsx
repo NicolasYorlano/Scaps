@@ -7,7 +7,7 @@ import { useApiQuery } from '../hooks/useApi';
 import { api, toApiError } from '../lib/api';
 import { formatThousands } from '../lib/catalog-filters';
 import { focusField, isTouchScreen } from '../lib/forms';
-import { parseStockInput } from '../lib/product-fields';
+import { parseStockInput, stockSummary } from '../lib/product-fields';
 import type { ProductDetail } from '../types/product';
 
 // Las cantidades con las que se suele reponer.
@@ -19,14 +19,6 @@ type Props = {
   onSave: (stock: number) => Promise<unknown>;
   onClose: () => void;
 };
-
-/** "Ahora hay 3: sumás 20", para que se note si se escribió lo que llegó y no el total. */
-function stockSummary(current: number, next: number | null): string {
-  const now = current === 0 ? 'Ahora no hay' : `Ahora hay ${formatThousands(String(current))}`;
-  if (next === null || next === current) return now;
-  const difference = formatThousands(String(Math.abs(next - current)));
-  return `${now}: ${next > current ? 'sumás' : 'sacás'} ${difference}`;
-}
 
 /** Cambia el stock sin entrar a editar. Se monta para abrirlo. */
 export default function StockDialog({ product, onSave, onClose }: Props) {

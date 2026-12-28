@@ -148,6 +148,10 @@
   /* Lo que pinta el navegador (autocompletado, scroll, página sin JS) sale oscuro. */
   :root {
     color-scheme: dark;
+    /* El alto de la barra de guardar del panel mientras está a la vista: lo escribe SaveBar.
+       Los avisos de abajo suben eso, y lo que recibe el foco no queda tapado por ella. */
+    --bottom-inset: 0px;
+    scroll-padding-bottom: var(--bottom-inset);
   }
 
   /* Una pantalla cuyo alto cambia sola (el catálogo al filtrar) deja la barra de scroll
