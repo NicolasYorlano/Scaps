@@ -1,7 +1,10 @@
 // Las subidas del panel: el alta sube el .glb y las imágenes, la edición reemplaza
 // el .glb y la galería suma imágenes. Cada archivo sube antes de guardar, y al
 // producto viaja su URL.
-import { api } from './api';
+import { api, sentence, toApiError } from './api';
+import { SaveStopped } from './save-stopped';
+import type { Gallery } from './product-images';
+import type { ModelEdit } from '../components/ModelField';
 
 const MB = 1024 * 1024;
 
@@ -65,12 +68,51 @@ async function upload(path: string, file: File): Promise<string> {
   return url;
 }
 
-/** Sube un .glb y devuelve su URL. Si falla, rechaza con el ApiError. */
-export function uploadModel(file: File): Promise<string> {
-  return upload('/uploads/model', file);
-}
+/** Lo que está haciendo la pantalla mientras guarda. */
+export type SaveProgress = {
+  text: string;
+  /** El archivo que se está subiendo. */
+  file?: File;
+};
 
-/** Sube una imagen y devuelve su URL. Si falla, rechaza con el ApiError. */
-export function uploadImage(file: File): Promise<string> {
-  return upload('/uploads/image', file);
+/** El archivo que se está subiendo o, con `failed`, el que no se pudo subir. */
+export type CurrentUpload = { file: File; failed: boolean };
+
+type UploadOptions = {
+  signal: AbortSignal;
+  onProgress: (progress: SaveProgress) => void;
+  onModel: (model: ModelEdit) => void;
+  onGallery: (gallery: Gallery) => void;
+};
+
+/**
+ * Sube el modelo y las fotos que falten, de a uno. El que sube queda anotado en la pantalla: si algo falla, volver a
+ * llamarla sigue desde ahí. Con `signal` cortada, lo que falta no sigue.
+ */
+export async function uploadPending(model: ModelEdit, gallery: Gallery, { signal, onProgress, onModel, onGallery }: UploadOptions) {
+  async function send(file: File, text: string, path: string): Promise<string> {
+    signal.throwIfAborted();
+    onProgress({ text, file });
+    try {
+      return await upload(path, file);
+    } catch (error) {
+      throw new SaveStopped(`No se pudo subir ${file.name}. ${sentence(toApiError(error).message)}`, { file });
+    }
+  }
+
+  const { picked } = model;
+  if (picked?.url === null) {
+    const url = await send(picked.file, 'Subiendo el modelo…', '/uploads/model');
+    model = { ...model, picked: { ...picked, url } };
+    onModel(model);
+  }
+
+  const pending = gallery.photos.flatMap(({ key, file, url, removed }) => (file && url === null && !removed ? [{ key, file }] : []));
+  for (const [i, { key, file }] of pending.entries()) {
+    const url = await send(file, pending.length === 1 ? 'Subiendo la foto…' : `Subiendo la foto ${i + 1} de ${pending.length}…`, '/uploads/image');
+    gallery = { ...gallery, photos: gallery.photos.map((photo) => (photo.key === key ? { ...photo, url } : photo)) };
+    onGallery(gallery);
+  }
+
+  return { model, gallery };
 }

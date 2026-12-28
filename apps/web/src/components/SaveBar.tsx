@@ -2,21 +2,31 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import AlertIcon from './AlertIcon';
 
 type Props = {
-  /** El botón de guardar recibe el foco mientras se guarda. */
+  /** El botón principal recibe el foco mientras se guarda. */
   saveId: string;
-  /** Lo que se cambió y todavía no se guardó: "precio, stock y fotos". Vacío, no hay barra. */
-  unsaved: string;
+  /** Lo que dice el botón principal, quieto y mientras se guarda. */
+  saveLabel: string;
+  savingLabel: string;
+  /** Al lado de los botones: qué falta guardar, o qué va a pasar. */
+  status: string;
   /** Qué se está haciendo mientras se guarda. null: no se está guardando. */
   progress: string | null;
   /** Por qué no se pudo guardar. */
   problem: string | null;
-  onDiscard: () => void;
+  /** El otro botón. En rojo si con él se pierde lo hecho. */
+  secondary: { label: string; danger?: boolean; onClick: () => void };
 };
 
 const buttonClassName =
   'flex h-11 items-center justify-center gap-2 rounded-scaps border px-5 text-sm font-medium whitespace-nowrap transition-colors';
 
-function Bar({ saveId, unsaved, progress, problem, onDiscard }: Props) {
+// Los colores del segundo botón van por separado: con dos juegos en la misma lista, cuál gana depende del CSS.
+const cancelClassName =
+  'border-scaps-border-input text-scaps-text-secondary hover:border-scaps-border-primary hover:bg-scaps-card hover:text-scaps-text-on-primary';
+const dangerClassName = 'border-scaps-danger/70 text-scaps-danger hover:border-scaps-danger hover:bg-scaps-danger/10';
+const offClassName = 'cursor-not-allowed border-scaps-border text-scaps-text-annotation';
+
+function Bar({ saveId, saveLabel, savingLabel, status, progress, problem, secondary }: Props) {
   const barRef = useRef<HTMLDivElement>(null);
   const saving = progress !== null;
 
@@ -57,7 +67,7 @@ function Bar({ saveId, unsaved, progress, problem, onDiscard }: Props) {
             )}
           </div>
           <p role="status" className="text-scaps-text-secondary">
-            {progress ?? `Sin guardar: ${unsaved}`}
+            {progress ?? status}
           </p>
         </div>
 
@@ -66,11 +76,11 @@ function Bar({ saveId, unsaved, progress, problem, onDiscard }: Props) {
             type="button"
             aria-disabled={saving}
             onClick={() => {
-              if (!saving) onDiscard();
+              if (!saving) secondary.onClick();
             }}
-            className={`${buttonClassName} ${saving ? 'cursor-not-allowed border-scaps-border text-scaps-text-annotation' : 'border-scaps-danger/70 text-scaps-danger hover:border-scaps-danger hover:bg-scaps-danger/10'}`}
+            className={`${buttonClassName} ${saving ? offClassName : secondary.danger ? dangerClassName : cancelClassName}`}
           >
-            Descartar
+            {secondary.label}
           </button>
           <button
             id={saveId}
@@ -84,7 +94,7 @@ function Bar({ saveId, unsaved, progress, problem, onDiscard }: Props) {
                 className="size-3.5 animate-spin rounded-full border-2 border-current/30 border-t-current motion-reduce:animate-none"
               />
             )}
-            {saving ? 'Guardando…' : 'Guardar cambios'}
+            {saving ? savingLabel : saveLabel}
           </button>
         </div>
       </div>
@@ -93,13 +103,13 @@ function Bar({ saveId, unsaved, progress, problem, onDiscard }: Props) {
 }
 
 /**
- * Guardar y Descartar, al pie de la pantalla desde el primer cambio. Va al final del <form>. El lugar está
- * reservado siempre: nada salta cuando aparece. En una pantalla muy baja no queda fija, taparía la mitad.
+ * Los botones del alta y de la edición, al pie de la pantalla. Va al final del <form>. El lugar está reservado
+ * siempre: con `hidden`, nada salta cuando aparece. En una pantalla muy baja no queda fija, taparía la mitad.
  */
-export default function SaveBar(props: Props) {
+export default function SaveBar({ hidden = false, ...props }: Props & { hidden?: boolean }) {
   return (
-    <div className="pointer-events-none z-30 -mx-6 mt-auto flex min-h-20 flex-col justify-end overflow-y-clip lg:-mx-12 [@media(min-height:30rem)]:sticky [@media(min-height:30rem)]:-bottom-px">
-      {props.unsaved !== '' && <Bar {...props} />}
+    <div className="pointer-events-none z-30 -mx-6 mt-auto flex min-h-31.25 flex-col justify-end overflow-y-clip pt-4 sm:min-h-24.25 sm:pt-6 lg:-mx-12 [@media(min-height:30rem)]:sticky [@media(min-height:30rem)]:-bottom-px">
+      {!hidden && <Bar {...props} />}
     </div>
   );
 }

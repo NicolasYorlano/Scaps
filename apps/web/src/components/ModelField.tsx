@@ -4,23 +4,24 @@ import CubeIcon from './CubeIcon';
 import ErrorBoundary from './ErrorBoundary';
 import FileButton from './FileButton';
 import PanelSection from './PanelSection';
+import UploadLine from './UploadLine';
 import { useFileDrop } from '../hooks/useFileDrop';
 import { useRotateHint } from '../hooks/useRotateHint';
 import { focusField } from '../lib/forms';
-import { MODEL_ACCEPT, formatFileSize, isGlb, modelFileError } from '../lib/uploads';
+import { MODEL_ACCEPT, isGlb, modelFileError, type CurrentUpload } from '../lib/uploads';
 import { supportsWebGL } from '../lib/webgl';
 
 // Three.js y el visor pesan bastante: no se bajan hasta que hay algo para ver.
 const ModelViewer = lazy(() => import('./ModelViewer'));
 
 const TITLE_ID = 'model-title';
-const PICK_ID = 'product-modelo';
+export const PICK_MODEL_ID = 'product-modelo';
 const MESSAGE_ID = 'product-modelo-message';
 
 const secondaryButtonClassName =
   'flex h-11 items-center justify-center rounded-scaps border border-scaps-border-input text-sm font-medium whitespace-nowrap text-scaps-text-secondary transition-colors enabled:hover:border-scaps-border-primary enabled:hover:bg-scaps-card-highlight enabled:hover:text-scaps-text-on-primary';
 
-/** El modelo elegido para reemplazar al guardado. */
+/** El modelo elegido: el primero, en el alta, o el que reemplaza al guardado. */
 type PickedModel = {
   file: File;
   /** URL local, para verlo antes de subirlo. */
@@ -31,7 +32,7 @@ type PickedModel = {
 
 /** El modelo mientras se edita el producto. */
 export type ModelEdit = {
-  /** null: sigue el guardado. */
+  /** null: sigue el guardado o, en el alta, falta elegirlo. */
   picked: PickedModel | null;
   /** Por qué no sirvió el último archivo elegido. */
   rejected: string | null;
@@ -155,20 +156,33 @@ function ModelPreview({ url, label, isNew }: PreviewProps) {
   );
 }
 
+/** El recuadro antes de elegir el modelo, en el alta. */
+function EmptyPreview() {
+  return (
+    <div className="flex aspect-4/3 flex-col items-center justify-center gap-3 rounded-scaps border border-scaps-border bg-scaps-sunken px-4 text-center">
+      <CubeIcon className="size-8 text-scaps-text-annotation" />
+      <p className="text-sm text-balance text-scaps-text-muted">Cuando lo elijas, lo vas a ver acá en 3D.</p>
+    </div>
+  );
+}
+
 type Props = {
-  /** El guardado. */
-  url: string;
+  /** El guardado. null: en el alta, todavía no hay. */
+  url: string | null;
   productName: string;
   value: ModelEdit;
   onChange: (model: ModelEdit) => void;
-  /** El archivo que no se pudo subir. */
-  failedFile: File | null;
+  /** La pantalla ya intentó guardar: desde ahí se marca si falta. */
+  submitAttempted?: boolean;
+  /** El archivo que se está subiendo, o el que no se pudo subir. */
+  upload: CurrentUpload | null;
 };
 
-/** El modelo 3D de un producto: verlo, y cambiarlo por otro que se ve apenas se elige. No llama a la API. */
-export default function ModelField({ url, productName, value: { picked, rejected }, onChange, failedFile }: Props) {
+/** El modelo 3D de un producto: verlo, y elegirlo o cambiarlo por otro que se ve apenas se elige. No llama a la API. */
+export default function ModelField({url, productName, value: { picked, rejected }, onChange, submitAttempted = false, upload}: Props) {
   const preview = picked?.preview ?? null;
-  const failed = picked !== null && picked.file === failedFile;
+  const shown = preview ?? url;
+  const error = rejected ?? (submitAttempted && shown === null ? 'Elegí el modelo 3D' : null);
 
   // Al cambiarlo o al salir, se libera la URL local del anterior.
   useEffect(() => {
@@ -188,26 +202,23 @@ export default function ModelField({ url, productName, value: { picked, rejected
   return (
     <PanelSection id={TITLE_ID} title="Modelo 3D">
       <div {...drop.handlers} className="relative flex flex-col gap-4">
-        <ModelPreview
-          // Otro archivo arranca de cero.
-          key={preview ?? url}
-          url={preview ?? url}
-          label={`Modelo 3D de ${productName}`}
-          isNew={preview !== null}
-        />
+        {shown === null ? (
+          <EmptyPreview />
+        ) : (
+          <ModelPreview
+            // Otro archivo arranca de cero.
+            key={shown}
+            url={shown}
+            label={productName === '' ? 'Modelo 3D' : `Modelo 3D de ${productName}`}
+            isNew={preview !== null}
+          />
+        )}
 
         <div id={MESSAGE_ID} className="flex flex-col gap-2 text-sm wrap-break-word">
-          {picked && (
-            <p className="flex gap-2 text-scaps-text">
-              {failed && <AlertIcon className="mt-0.5 size-4 shrink-0 text-scaps-warning" />}
-              <span className="min-w-0">
-                {failed ? `No se pudo subir ${picked.file.name}` : `Nuevo: ${picked.file.name}, ${formatFileSize(picked.file.size)}`}
-              </span>
-            </p>
-          )}
-          {rejected && (
+          {picked && <UploadLine file={picked.file} url={picked.url} upload={upload} label={url === null ? undefined : 'Nuevo'} />}
+          {error && (
             <p role="alert" className="font-medium text-scaps-error">
-              {rejected}
+              {error}
             </p>
           )}
           <p className="text-scaps-text-muted">
@@ -216,16 +227,16 @@ export default function ModelField({ url, productName, value: { picked, rejected
         </div>
 
         <div className="flex flex-wrap gap-3">
-          <FileButton id={PICK_ID} accept={MODEL_ACCEPT} onFiles={(files) => void pick(files)} describedBy={MESSAGE_ID} className={picked ? 'grow' : ''}>
-            Cambiar modelo
+          <FileButton id={PICK_MODEL_ID} accept={MODEL_ACCEPT} onFiles={(files) => void pick(files)} describedBy={MESSAGE_ID} className={picked && url ? 'grow' : ''}>
+            {shown === null ? 'Elegir modelo' : 'Cambiar modelo'}
           </FileButton>
-          {picked && (
+          {picked && url && (
             <button
               type="button"
               onClick={() => {
                 onChange({ picked: null, rejected: null });
                 // El botón desaparece: el foco pasa al de al lado.
-                focusField(PICK_ID);
+                focusField(PICK_MODEL_ID);
               }}
               className={`${secondaryButtonClassName} grow px-4`}
             >

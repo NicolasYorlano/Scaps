@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import AlertIcon from './AlertIcon';
 import GrowingTextarea from './GrowingTextarea';
 import TextField from './TextField';
@@ -14,7 +15,19 @@ type Props = {
   saved?: ProductFieldsValues;
   /** El stock guardado cambió mientras se editaba: hay que volver a mirar el total. */
   stockMoved?: boolean;
+  /** Algo para mirar en el nombre, que no frena. */
+  nameNotice?: string | null;
 };
+
+/** Un aviso debajo de un campo: no es un error. */
+function FieldNotice({ children }: { children: ReactNode }) {
+  return (
+    <span className="flex gap-1.5 font-medium text-balance text-scaps-warning">
+      <AlertIcon className="mt-0.5 size-3.5 shrink-0" />
+      {children}
+    </span>
+  );
+}
 
 /** Cuántos caracteres van, recién cerca del tope. Sin maxLength: cortaría un texto pegado sin decirlo. */
 function CharacterCount({ text, max }: { text: string; max: number }) {
@@ -32,11 +45,12 @@ function CharacterCount({ text, max }: { text: string; max: number }) {
  * Nombre, descripción, precio y stock, con sus validaciones. No llama a la API: la pantalla
  * usa validateProductFields para obtener los valores en el formato del contrato y el primer campo con error.
  */
-export default function ProductFields({ value, onChange, submitAttempted, saved, stockMoved = false }: Props) {
+export default function ProductFields({ value, onChange, submitAttempted, saved, stockMoved = false, nameNotice }: Props) {
   const shown = submitAttempted ? validateProductFields(value).errors : null;
   const descriptionMessageId = `${PRODUCT_FIELD_IDS.descripcion}-message`;
 
   const changed = saved ? changedFields(value, saved) : [];
+  const stockHint = saved && stockSummary(saved.stock, parseStockInput(value.stock).value);
 
   function update(field: ProductField) {
     return (text: string) => onChange({ ...value, [field]: text });
@@ -56,6 +70,7 @@ export default function ProductFields({ value, onChange, submitAttempted, saved,
         autoComplete="off"
         value={value.nombre}
         onChange={update('nombre')}
+        hint={nameNotice && <FieldNotice>{nameNotice}</FieldNotice>}
         error={shown?.nombre}
       >
         <CharacterCount text={value.nombre} max={MAX_NAME_LENGTH} />
@@ -108,15 +123,7 @@ export default function ProductFields({ value, onChange, submitAttempted, saved,
           autoComplete="off"
           value={value.stock}
           onChange={update('stock')}
-          hint={
-            saved &&
-            (stockMoved || changed.includes('stock')) && (
-              <span className={stockMoved ? 'flex gap-1.5 font-medium text-balance text-scaps-warning' : ''}>
-                {stockMoved && <AlertIcon className="mt-0.5 size-3.5 shrink-0" />}
-                {stockSummary(saved.stock, parseStockInput(value.stock).value)}
-              </span>
-            )
-          }
+          hint={stockMoved ? <FieldNotice>{stockHint}</FieldNotice> : changed.includes('stock') && stockHint}
           error={shown?.stock}
         />
       </div>

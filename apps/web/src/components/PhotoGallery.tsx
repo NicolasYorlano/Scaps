@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
-import AlertIcon from './AlertIcon';
 import ArrowIcon from './ArrowIcon';
 import FileButton from './FileButton';
 import GrowingTextarea from './GrowingTextarea';
@@ -7,21 +6,14 @@ import ImageIcon from './ImageIcon';
 import PanelSection from './PanelSection';
 import ProductImage from './ProductImage';
 import TrashIcon from './TrashIcon';
+import UploadLine from './UploadLine';
 import { useFileDrop } from '../hooks/useFileDrop';
 import { focusField, isTouchScreen } from '../lib/forms';
-import {ADD_PHOTOS_ID, MAX_ALT_LENGTH, MAX_IMAGES, coverKey, keptPhotos, photoTextId, type Gallery, type Photo} from '../lib/product-images';
-import { IMAGE_ACCEPT, formatFileSize, imageFileError } from '../lib/uploads';
+import {ADD_PHOTOS_ID, MAX_ALT_LENGTH, MAX_IMAGES, coverKey, keptPhotos, photoTextId, suggestedTexts, type Gallery, type Photo} from '../lib/product-images';
+import { IMAGE_ACCEPT, imageFileError, type CurrentUpload } from '../lib/uploads';
 
 const TITLE_ID = 'photos-title';
 const MESSAGES_ID = 'photos-messages';
-
-// Lo que suele decir la frase de cada foto. Un clic la escribe, con el nombre del producto adelante.
-const VIEWS = [
-  { label: 'De frente', text: 'vista de frente' },
-  { label: 'De costado', text: 'vista de costado' },
-  { label: 'De atrás', text: 'vista de atrás' },
-  { label: 'Desde arriba', text: 'vista desde arriba' },
-];
 
 // Cada foto:
 //   celular: la foto y, a su lado, los botones en dos renglones que miden lo mismo; la frase abajo, a todo el ancho
@@ -68,19 +60,20 @@ type RowProps = {
   productName: string;
   /** Falta la frase: se marca recién al intentar guardar. */
   textError: string | null;
-  /** No se pudo subir. */
-  failed: boolean;
+  upload: CurrentUpload | null;
+  /** Lo que va adelante del nombre del archivo. */
+  fileLabel?: string;
   onText: (alt: string) => void;
   onCover: () => void;
   onMove: (step: Step) => void;
   onRemove: () => void;
 };
 
-function PhotoRow({photo, position, total, cover, productName, textError, failed, onText, onCover, onMove, onRemove}: RowProps) {
+function PhotoRow({photo, position, total, cover, productName, textError, upload, fileLabel, onText, onCover, onMove, onRemove}: RowProps) {
   const id = photoTextId(photo);
   const errorId = `${id}-error`;
   const fileId = `${id}-file`;
-  const suggestions = VIEWS.map(({ label, text }) => ({ label, text: `${productName} — ${text}` }));
+  const suggestions = suggestedTexts(productName);
   // Mientras diga una de ellas se puede cambiar por otra; con una frase propia, ya no hacen falta.
   const suggesting = photo.alt === '' || (photo.file !== null && suggestions.some(({ text }) => text === photo.alt));
 
@@ -139,14 +132,7 @@ function PhotoRow({photo, position, total, cover, productName, textError, failed
             ))}
           </div>
         )}
-        {photo.file && (
-          <p id={fileId} className={`flex gap-1.5 text-xs ${failed ? 'text-scaps-text' : 'text-scaps-text-muted'}`}>
-            {failed && <AlertIcon className="mt-0.5 size-3.5 shrink-0 text-scaps-warning" />}
-            <span className="min-w-0 wrap-break-word">
-              {failed ? `No se pudo subir ${photo.file.name}` : `Nueva: ${photo.file.name}, ${formatFileSize(photo.file.size)}`}
-            </span>
-          </p>
-        )}
+        {photo.file && <UploadLine id={fileId} file={photo.file} url={photo.url} upload={upload} label={fileLabel} className="text-xs" />}
       </div>
 
       {/* Las flechas van primero: sin Hacer portada (la portada), nada se corre. */}
@@ -208,15 +194,15 @@ type Props = {
   productName: string;
   /** La pantalla ya intentó guardar: desde ahí se marca lo que falta. */
   submitAttempted: boolean;
-  /** El archivo que no se pudo subir. */
-  failedFile: File | null;
+  /** El archivo que se está subiendo, o el que no se pudo subir. */
+  upload: CurrentUpload | null;
 };
 
 /**
  * Las fotos de un producto: agregar varias juntas, decir qué se ve en cada una, elegir la portada, ordenarlas y
  * quitarlas. No llama a la API: la pantalla guarda todo junto.
  */
-export default function PhotoGallery({ gallery, onChange, productName, submitAttempted, failedFile }: Props) {
+export default function PhotoGallery({ gallery, onChange, productName, submitAttempted, upload }: Props) {
   // Lo que cambió, para un lector de pantalla: el resto lo ve.
   const [news, setNews] = useState('');
   // A dónde va el foco cuando la pantalla ya cambió.
@@ -227,7 +213,9 @@ export default function PhotoGallery({ gallery, onChange, productName, submitAtt
   const kept = keptPhotos(gallery);
   const cover = coverKey(gallery);
   const full = kept.length >= MAX_IMAGES;
-  const noneError = submitAttempted && kept.length === 0 ? 'Dejá al menos una foto' : null;
+  // En el alta son todas nuevas.
+  const allNew = gallery.photos.every(({ id }) => id === null);
+  const noneError = submitAttempted && kept.length === 0 ? `${allNew ? 'Agregá' : 'Dejá'} al menos una foto` : null;
   const messages = noneError ? [noneError, ...gallery.rejected] : gallery.rejected;
 
   useEffect(() => {
@@ -326,7 +314,7 @@ export default function PhotoGallery({ gallery, onChange, productName, submitAtt
           Escribí qué se ve en cada una: es lo que escucha quien no puede ver la foto.
         </p>
 
-        <ol onDragStart={keepImagesStill} className="mt-1 -mb-5 divide-y divide-scaps-border-row">
+        <ol onDragStart={keepImagesStill} className="mt-1 -mb-5 divide-y divide-scaps-border-row empty:hidden">
           {gallery.photos.map((photo) =>
             !photo.removed ? (
               <PhotoRow
@@ -337,7 +325,8 @@ export default function PhotoGallery({ gallery, onChange, productName, submitAtt
                 cover={photo.key === cover}
                 productName={productName}
                 textError={submitAttempted && photo.alt.trim() === '' ? 'Escribí qué se ve en esta foto' : null}
-                failed={photo.file !== null && photo.file === failedFile}
+                upload={upload}
+                fileLabel={allNew ? undefined : 'Nueva'}
                 onText={(alt) => edit(photo, { alt })}
                 onCover={() => {
                   onChange({ ...gallery, cover: photo.key });

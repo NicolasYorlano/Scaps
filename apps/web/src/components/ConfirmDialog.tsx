@@ -41,7 +41,7 @@ export const dialogCancelClassName =
 
 /**
  * Pide confirmación antes de una acción que no se deshace sola. Para la baja, destacar,
- * el borrado de imágenes y salir sin guardar. Es un <dialog> modal, como PhotoLightbox.
+ * descartar los cambios y salir sin guardar. Es un <dialog> modal, como PhotoLightbox.
  */
 export default function ConfirmDialog({open, title, message, confirmLabel, tone = 'danger', cancelLabel = 'Cancelar', onConfirm, onClose}: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
