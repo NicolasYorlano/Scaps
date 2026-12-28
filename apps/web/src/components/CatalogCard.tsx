@@ -55,7 +55,7 @@ export default function CatalogCard({ product, action = 'details', titleAs: Titl
 
       <div className="flex flex-1 flex-col p-3">
         {/* Tres renglones en el celular: con dos, nombres distintos quedaban cortados igual. */}
-        <Title className="line-clamp-3 font-display text-card wrap-break-word text-scaps-text md:line-clamp-2">
+        <Title className="line-clamp-3 font-display text-card wrap-break-word text-scaps-text-secondary md:line-clamp-2">
           {/* outline-none: el anillo lo dibuja la card. */}
           <Link
             to={`/producto/${product.slug}`}
@@ -67,7 +67,10 @@ export default function CatalogCard({ product, action = 'details', titleAs: Titl
           </Link>
         </Title>
         {/* mt-auto: el precio queda a la misma altura en toda la fila. */}
-        <p className="mt-auto pt-1 text-sm font-medium text-scaps-text tabular-nums md:mb-3 md:text-base">
+        {/* wrap-break-word: el precio más alto que admite la API no entra en un celular angosto; así no se corta. */}
+        <p
+          className={`mt-auto pt-1 text-card-price wrap-break-word tabular-nums md:mb-3.5 ${soldOut ? 'text-scaps-text-muted' : 'text-scaps-text'}`}
+        >
           {formatPrice(product.precio)}
         </p>
         {/* Después del precio para que se lea al final; se dibuja sobre la foto y deja pasar el clic al enlace. */}
@@ -100,7 +103,7 @@ export default function CatalogCard({ product, action = 'details', titleAs: Titl
   );
 }
 
-/** Mismo alto que una card real (nombre en dos renglones en el celular, uno desde md): nada salta al cargar. */
+/** Mismo alto que una card real (nombre en dos renglones en un celular angosto, uno desde 384 px): nada salta al cargar. */
 export function CatalogCardSkeleton() {
   return (
     <div className={cardClassName}>
@@ -110,12 +113,12 @@ export function CatalogCardSkeleton() {
         <div className="flex h-lh items-center text-card">
           <div className="h-[0.6em] w-3/4 rounded-full bg-scaps-placeholder" />
         </div>
-        <div className="flex h-lh items-center text-card md:hidden">
+        <div className="flex h-lh items-center text-card min-[24rem]:hidden">
           <div className="h-[0.6em] w-1/2 rounded-full bg-scaps-placeholder" />
         </div>
         {/* Las clases de letra del precio + h-lh: la barra mide su renglón. */}
-        <div className="mt-1 flex h-lh items-center text-sm md:mb-3 md:text-base">
-          <div className="h-3 w-1/3 rounded-full bg-scaps-placeholder" />
+        <div className="mt-1 flex h-lh items-center text-card-price md:mb-3.5">
+          <div className="h-[0.6em] w-1/2 rounded-full bg-scaps-placeholder md:w-1/3" />
         </div>
         <div className="mt-auto hidden h-10 rounded-scaps bg-scaps-placeholder md:block" />
       </div>

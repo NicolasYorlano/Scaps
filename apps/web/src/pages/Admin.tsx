@@ -40,7 +40,7 @@ const secondaryButtonClassName = `${buttonClassName} border-scaps-border-input t
 const columnsClassName =
   'md:grid-cols-[2.75rem_minmax(0,1fr)_6rem_6.5rem_5.5rem_6rem] xl:grid-cols-[2.75rem_minmax(0,1fr)_8rem_9rem_9rem_7rem]';
 const tableClassName = 'rounded-scaps border border-scaps-border bg-scaps-card';
-const headerClassName = `hidden rounded-t-[7px] border-b border-scaps-border-row bg-scaps-card-highlight px-4 py-2.5 text-xs font-medium tracking-wider text-scaps-text-muted uppercase md:grid md:gap-x-4 lg:px-5 lg:gap-x-6 ${columnsClassName}`;
+const headerClassName = `hidden rounded-t-scaps-inner border-b border-scaps-border-row bg-scaps-card-highlight px-4 py-2.5 text-xs font-medium tracking-wider text-scaps-text-muted uppercase md:grid md:gap-x-4 lg:px-5 lg:gap-x-6 ${columnsClassName}`;
 const rowClassName = `grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-3 md:min-h-16 md:gap-x-4 md:px-4 md:py-2 lg:gap-x-6 lg:px-5 ${columnsClassName}`;
 
 // Más aire que entre las otras columnas: el stock termina a su derecha y este empieza a su izquierda.
@@ -86,7 +86,7 @@ function ProductRow({ product, search, onAction }: RowProps) {
   return (
     // relative: el enlace de Editar cubre toda la fila.
     <li
-      className={`relative border-t border-scaps-border-row transition-colors first:border-t-0 last:rounded-b-[7px] hover:bg-scaps-card-highlight active:bg-scaps-card-highlight has-[:popover-open]:bg-scaps-card-highlight max-md:first:rounded-t-[7px] ${rowClassName}`}
+      className={`relative border-t border-scaps-border-row transition-colors first:border-t-0 last:rounded-b-scaps-inner hover:bg-scaps-card-highlight active:bg-scaps-card-highlight has-[:popover-open]:bg-scaps-card-highlight max-md:first:rounded-t-scaps-inner ${rowClassName}`}
     >
       <div className={activo ? '' : 'opacity-50'}>
         {image ? (
