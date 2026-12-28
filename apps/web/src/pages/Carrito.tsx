@@ -323,7 +323,7 @@ function CartLine({ item, draft, removing, failure, onQuantityChange, onRemove }
           {/* active: no cambia nada a la vista, pero hace que el monto reciba sus propios toques. */}
           {/* Sin eso, Chrome en el celular le pasa a Quitar el toque que cae cerca. */}
           <p
-            className={`text-base font-medium whitespace-nowrap text-scaps-text tabular-nums transition-opacity duration-200 motion-reduce:transition-none active:text-scaps-text @3xl:flex @3xl:h-11 @3xl:items-center @3xl:justify-end ${syncing ? 'opacity-50' : ''}`}
+            className={`text-lg/6 font-medium whitespace-nowrap text-scaps-text tabular-nums transition-opacity duration-200 motion-reduce:transition-none active:text-scaps-text @3xl:flex @3xl:h-11 @3xl:items-center @3xl:justify-end ${syncing ? 'opacity-50' : ''}`}
           >
             <span className="sr-only">Subtotal: </span>
             {formatPrice(item.subtotal)}
