@@ -16,7 +16,7 @@ Este documento lista los endpoints de la API con **método, ruta, request y resp
 Authorization: Bearer <token>
 ```
 
-El token se obtiene en `POST /auth/login` o `POST /auth/register`, y **vence a las 2 horas**. El frontend lo guarda en `localStorage`, junto con el usuario en el estado de Zustand; al arrancar la app, si hay token guardado, la sesión se rehidrata con `GET /auth/me`, y si responde `401` (token vencido) se descarta todo y se manda al login.
+El token se obtiene en `POST /auth/login`, `POST /auth/register` o `POST /auth/google`, y **vence a las 2 horas**. El frontend lo guarda en `localStorage`, junto con el usuario en el estado de Zustand; al arrancar la app, si hay token guardado, la sesión se rehidrata con `GET /auth/me`, y si responde `401` (token vencido) se descarta todo y se manda al login.
 
 **Por qué `localStorage` y no en memoria.** Guardarlo solo en memoria lo pierde en cada recarga de página, y eso rompe el checkout: Mercado Pago Checkout Pro redirige al usuario fuera del sitio y lo trae de vuelta con una carga completa, así que la página de retorno quedaría deslogueada y no podría consultar `GET /orders/:id` para mostrar el estado de la orden. El costo es la exposición a XSS; se acota con el vencimiento corto de 2 horas, y la superficie es chica porque la app no renderiza contenido cargado por usuarios.
 
@@ -55,7 +55,7 @@ Los recursos que no paginan (el carrito, una ficha) devuelven el objeto directo,
 
 `message` es un string o un arreglo de strings (cuando la validación de entrada falla en varios campos a la vez).
 
-**Códigos de estado que se usan.** `200` OK · `201` creado · `204` sin contenido · `400` request inválido · `401` sin autenticar (token faltante o vencido) · `403` sin permiso (rol) · `404` no encontrado · `409` conflicto (ej. email ya registrado, stock insuficiente).
+**Códigos de estado que se usan.** `200` OK · `201` creado · `204` sin contenido · `400` request inválido · `401` sin autenticar (token faltante o vencido) · `403` sin permiso (rol) · `404` no encontrado · `409` conflicto (ej. email ya registrado, stock insuficiente) · `503` Google no responde (solo en `POST /auth/google`).
 
 **CORS.** El backend acepta el origen del frontend (Vercel) — es la única config extra por separar los despliegues, ya prevista en el plan. **Tiene que aceptar también los previews de Pull Request**, que Vercel publica en una URL distinta por cada PR: si solo se permite el dominio de producción, quien revise un PR va a comer un error de CORS en todas las llamadas. Se resuelve permitiendo el patrón de los previews, no una URL fija. No afecta las formas de este contrato.
 
@@ -73,6 +73,7 @@ Los recursos que no paginan (el carrito, una ficha) devuelven el objeto directo,
 |---|---|---|
 | `POST /auth/register` | Público | Registrar un cliente |
 | `POST /auth/login` | Público | Iniciar sesión |
+| `POST /auth/google` | Público | Ingresar o registrarse con Google |
 | `GET /auth/me` | Autenticado | Datos del usuario actual |
 | `GET /products` | Público | Catálogo (búsqueda, filtros, orden, paginado) |
 | `GET /products/featured` | Público | Producto destacado de la landing |
@@ -155,6 +156,37 @@ Registra un cliente nuevo y devuelve el token para dejarlo logueado.
 ```
 
 **Response** `200` — mismo `{ "user": {...}, "token": "..." }` que register. `401` si las credenciales no coinciden.
+
+### `POST /auth/google` · Público
+
+Ingresa con una cuenta de Google. Si la persona todavía no tiene cuenta en Scaps, la crea. El frontend la manda a la página de Google y, cuando vuelve, llama a este endpoint con el código que trajo.
+
+**Request**
+```json
+{
+  "code": "4/0AfJohXn...",
+  "code_verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r...",
+  "redirect_uri": "https://scaps-web.vercel.app/login"
+}
+```
+
+| Campo | Qué es |
+|---|---|
+| `code` | El código de un solo uso con el que Google devuelve a la persona |
+| `code_verifier` | La clave que el frontend genera antes de ir a Google (PKCE). Sin ella, un código robado no sirve |
+| `redirect_uri` | La dirección de vuelta que usó el frontend. Tiene que estar autorizada en Google |
+
+**Response** `200` — mismo `{ "user": {...}, "token": "..." }` que register, también si la cuenta es nueva.
+
+**Notas**
+- La cuenta se reconoce por el identificador que Google le da a la persona (`google_id`), que no cambia aunque cambie su email. No se devuelve en ninguna respuesta.
+- Al volver a ingresar no se pisan el nombre ni el email que la cuenta ya tenía.
+- Una cuenta creada con Google no tiene contraseña: `POST /auth/login` le responde siempre `401`.
+- **Si el email ya tiene una cuenta con contraseña**, la persona entra a esa misma cuenta y la contraseña se anula. El registro no comprueba de quién es el email: si la contraseña siguiera valiendo, quien se hubiera registrado con un email ajeno podría seguir entrando.
+- Lo anterior vale solo si Google garantiza que el email es de la persona: los de `@gmail.com` y los de organizaciones que los administran con Google. Si no, `409`.
+- `409` también si la cuenta es de un administrador, que ingresa solo con contraseña, o si el email es de una cuenta unida a otra cuenta de Google.
+- `401` si el código venció, ya se usó o no es de Google, o si Google no verificó el email.
+- `503` si Google no responde, o si rechaza las credenciales de Scaps.
 
 ### `GET /auth/me` · Autenticado
 

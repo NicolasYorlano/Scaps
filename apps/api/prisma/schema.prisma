@@ -25,7 +25,10 @@ enum EstadoOrden {
 model Usuario {
   id             String   @id @default(uuid()) @db.Uuid
   email          String   @unique
-  password       String
+  // Vacía en las cuentas que entran con Google.
+  password       String?
+  // El identificador que Google le da a la persona: no cambia aunque cambie su email.
+  google_id      String?  @unique
   nombre         String
   apellido       String
   telefono       String?

@@ -146,3 +146,26 @@ Content-Type: application/json
 # Si responde 403, el token es de un usuario común; si responde 401, venció.
 GET {{host}}/admin/products
 Authorization: Bearer {{adminToken}}
+
+### 13 · Ingreso con Google sin el código → 400
+POST {{host}}/auth/google
+Content-Type: application/json
+
+{
+  "code_verifier": "clave-de-prueba",
+  "redirect_uri": "http://localhost:5173/login"
+}
+
+### 14 · Ingreso con Google con un código inventado → 401
+# Llega hasta Google, que no lo reconoce. Si responde 503, alguna de las dos
+# variables GOOGLE_* de apps/api/.env está mal o no hay conexión: el motivo queda
+# en la consola de la API. El ingreso que sale bien no se puede probar desde acá,
+# porque el código lo da Google cuando una persona elige su cuenta.
+POST {{host}}/auth/google
+Content-Type: application/json
+
+{
+  "code": "codigo-inventado",
+  "code_verifier": "clave-de-prueba",
+  "redirect_uri": "http://localhost:5173/login"
+}
