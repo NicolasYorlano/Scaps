@@ -50,6 +50,8 @@ Para desarrollar tenés que completar `DATABASE_URL`, con la cadena de tu base d
 
 También las seis de almacenamiento (`STORAGE_*`), con las que la API sube los archivos del panel a Cloudflare R2: sin ellas no arranca, ni para correr los tests. Las credenciales son las del token de desarrollo, `scaps-api-dev`, y te las pasa por mensaje privado quien administra la cuenta de Cloudflare. `STORAGE_KEY_PREFIX` va en `dev/`: todo lo que subas probando queda en esa carpeta del bucket, que se puede vaciar desde el panel de Cloudflare sin tocar los archivos de producción.
 
+Y las dos del ingreso con Google, sin las que tampoco arranca: `GOOGLE_CLIENT_ID` ya viene completa en el ejemplo, y `GOOGLE_CLIENT_SECRET` te la pasa por mensaje privado quien administra el proyecto de Google Cloud (ver [Ingreso con Google](#ingreso-con-google-google-cloud)).
+
 ---
 
 ## Base de datos
@@ -116,6 +118,18 @@ Solo si vas a correr los tests. También se hace una sola vez, y **no** hace fal
 **Por qué una base aparte y no la de desarrollo.** Una prueba automática tiene que dar el mismo resultado siempre, y para eso arranca de un estado conocido: los tests borran los datos que tocan antes de empezar. Si apuntaran a tu base de desarrollo, te la vaciarían en cada corrida. Y si dos personas apuntaran a la misma, correr los tests a la vez las haría fallar a las dos.
 
 Si la variable falta, o si es igual a `DATABASE_URL`, los tests cortan al arrancar con un error en vez de tocar nada.
+
+### Cuando llega una migración nueva
+
+Si al bajar `main` aparece una carpeta nueva en `apps/api/prisma/migrations`, aplicala en tu base, desde `apps/api`:
+
+```bash
+npx prisma migrate dev
+```
+
+De paso regenera el cliente de Prisma. Sin esto, la API da error al usar la tabla que cambió.
+
+Si tenés la base de test, en el panel de Neon entrá a la rama `test` y elegí **Reset from parent**: la vuelve a copiar de tu base de desarrollo, ya con la migración.
 
 ### Regla del equipo
 
@@ -197,6 +211,7 @@ Variables de entorno:
 - `ADMIN_EMAIL` y `ADMIN_PASSWORD`.
 - `CORS_ORIGIN=https://scaps-web.vercel.app,https://scaps-*-nicolas-yorlano.vercel.app`: la producción de Vercel y todos sus previews. El `*` reemplaza un tramo sin puntos.
 - Las seis de almacenamiento: `STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY` y `STORAGE_SECRET_KEY` con el token de producción de R2 (`scaps-api-prod`), `STORAGE_BUCKET=scaps-assets`, `STORAGE_PUBLIC_URL` (la base pública del bucket, sin barra al final) y `STORAGE_KEY_PREFIX=prod/`.
+- `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`: las del cliente de producción (ver [Ingreso con Google](#ingreso-con-google-google-cloud)).
 - `NODE_VERSION=24.14.1`.
 
 No hay que cargar `NODE_ENV=production`: con esa variable, `npm ci` omite las devDependencies y el build se queda sin Prisma ni Nest CLI. El seed tampoco va en el deploy, porque cada corrida pisa los productos de demo y la clave del admin.
@@ -219,6 +234,20 @@ Configuración del proyecto, por si hay que recrearlo:
 Variable de entorno, para Production y Preview: `VITE_API_URL=https://scaps-api-770j.onrender.com/api`. Vite la incrusta al compilar: si cambia, hay que redesplegar.
 
 > El Install Command tiene que instalar desde la raíz. Con el default, Vercel instala solo `apps/web`, sin el TypeScript de la raíz, y el build falla con `tsc: command not found`.
+
+### Ingreso con Google (Google Cloud)
+
+El ingreso con Google usa el proyecto **Scaps** de [Google Cloud](https://console.cloud.google.com), creado con el Gmail de Scaps. Tiene dos clientes, para que el secreto que comparte el equipo no sea el de producción:
+
+| Cliente | Dirección de vuelta autorizada | Dónde van sus claves |
+|---|---|---|
+| `Scaps desarrollo` | `http://localhost:5173/login` | En el `apps/api/.env` de cada integrante |
+| `Scaps produccion` | `https://scaps-web.vercel.app/login` | En Render |
+
+- Google exige que la dirección de vuelta sea exactamente esa. Si cambian el dominio o la ruta, hay que agregar la nueva en el cliente.
+- El secreto se ve una sola vez, al crearlo. Si se pierde o se filtra, se genera otro en el mismo cliente y se borra el anterior.
+- El proyecto queda en modo **Testing**: para un ingreso que solo pide nombre y email, igual puede entrar cualquier persona.
+- Google borra los clientes que pasan seis meses sin uso. Avisa por email 30 días antes.
 
 ---
 
