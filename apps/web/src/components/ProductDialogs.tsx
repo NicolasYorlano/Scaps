@@ -17,7 +17,7 @@ type Props = {
   /** Ya se guardó: la pantalla se pone al día antes de que el diálogo se cierre. */
   onChanged: () => Promise<unknown>;
   /** No se pudo: quizás cambió desde otra pestaña, y la pantalla se pone al día. */
-  onFailed: () => void;
+  onFailed?: () => void;
   onClose: () => void;
 };
 
@@ -34,7 +34,7 @@ export default function ProductDialogs({ dialog: { action, product }, featured, 
     try {
       await request;
     } catch (error) {
-      onFailed();
+      onFailed?.();
       throw error;
     }
     await onChanged();

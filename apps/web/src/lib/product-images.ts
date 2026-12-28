@@ -12,6 +12,65 @@ export function altError(alt: string): string | null {
 }
 
 /** La portada; si faltara, la primera de la galería. Sin ninguna, null: la fila no se rompe. */
-export function coverImage(product: ProductDetail): GalleryImage | null {
-  return product.imagenes.find((image) => image.es_principal) ?? product.imagenes[0] ?? null;
+export function coverImage({ imagenes }: Pick<ProductDetail, 'imagenes'>): GalleryImage | null {
+  return imagenes.find((image) => image.es_principal) ?? imagenes[0] ?? null;
+}
+
+/** Una foto mientras se edita la galería: guardada, o elegida recién y sin guardar. */
+export type Photo = {
+  /** La identifica mientras se edita. */
+  key: string;
+  /** El de la foto guardada; null si es nueva. */
+  id: string | null;
+  /** Dónde está subida; null si todavía no se subió. */
+  url: string | null;
+  /** El archivo de una nueva. */
+  file: File | null;
+  /** Lo que se ve: la guardada o, si es nueva, el archivo local. */
+  preview: string;
+  alt: string;
+  /** Se quitó: se borra al guardar. */
+  removed: boolean;
+};
+
+export type Gallery = {
+  photos: Photo[];
+  /** La elegida como portada. Si se quita, pasa a serlo la primera que queda. */
+  cover: string | null;
+  /** Por qué quedaron afuera algunos de los últimos archivos elegidos. */
+  rejected: string[];
+};
+
+/** La galería guardada, lista para editar. */
+export function editableGallery(product: ProductDetail): Gallery {
+  return {
+    photos: product.imagenes.map(({ id, url, alt }) => ({ key: id, id, url, file: null, preview: url, alt, removed: false })),
+    cover: coverImage(product)?.id ?? null,
+    rejected: [],
+  };
+}
+
+/** Las que van a quedar en el producto. */
+export function keptPhotos({ photos }: Gallery): Photo[] {
+  return photos.filter(({ removed }) => !removed);
+}
+
+/** La portada de la galería que se edita. */
+export function coverKey(gallery: Gallery): string | null {
+  const kept = keptPhotos(gallery);
+  return (kept.find(({ key }) => key === gallery.cover) ?? kept[0])?.key ?? null;
+}
+
+export const ADD_PHOTOS_ID = 'photos-add';
+
+export function photoTextId({ key }: Photo): string {
+  return `photo-text-${key}`;
+}
+
+/** El id de lo primero que falta en la galería, para focusField: una foto, o la frase de alguna. Sin nada, null. */
+export function firstInvalidPhoto(gallery: Gallery): string | null {
+  const kept = keptPhotos(gallery);
+  if (kept.length === 0) return ADD_PHOTOS_ID;
+  const invalid = kept.find(({ alt }) => alt.trim() === '');
+  return invalid ? photoTextId(invalid) : null;
 }

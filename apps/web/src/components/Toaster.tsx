@@ -71,7 +71,10 @@ export default function Toaster() {
   return (
     // Las dos regiones están siempre: un lector de pantalla solo anuncia lo que aparece en una que ya conocía.
     // Con el aviso de servidor lento a la vista (SlowServerNotice), sube para no taparlo.
-    <div className={`pointer-events-none fixed inset-x-4 z-40 flex justify-center ${isSlow ? 'bottom-20' : 'bottom-4'}`}>
+    // --bottom-inset: lo que mide la barra de guardar del panel, si está (ver index.css).
+    <div
+      className={`pointer-events-none fixed inset-x-4 z-40 flex justify-center ${isSlow ? 'bottom-[calc(5rem+var(--bottom-inset))]' : 'bottom-[calc(1rem+var(--bottom-inset))]'}`}
+    >
       <div role="status">{toast?.error ? null : card}</div>
       <div role="alert">{toast?.error ? card : null}</div>
     </div>

@@ -1,13 +1,8 @@
+import AlertIcon from './AlertIcon';
+import GrowingTextarea from './GrowingTextarea';
 import TextField from './TextField';
-import {
-  MAX_DESCRIPTION_LENGTH,
-  MAX_NAME_LENGTH,
-  PRODUCT_FIELD_IDS,
-  countCharacters,
-  validateProductFields,
-  type ProductField,
-  type ProductFieldsInput,
-} from '../lib/product-fields';
+import { formatPrice, formatPriceInput, parsePriceInput } from '../lib/format-price';
+import {MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH, PRODUCT_FIELD_IDS, changedFields, countCharacters, parseStockInput, stockSummary, validateProductFields, type ProductField, type ProductFieldsInput, type ProductFieldsValues} from '../lib/product-fields';
 
 type Props = {
   /** Lo escrito en cada campo. La pantalla lo arranca con productFieldsInput (vacío, o con el producto en la edición). */
@@ -15,6 +10,10 @@ type Props = {
   onChange: (value: ProductFieldsInput) => void;
   /** La pantalla ya intentó guardar: desde ahí se ven los errores, y se van solos al corregir el campo. */
   submitAttempted: boolean;
+  /** Lo guardado, en la edición: mientras se cambian, el precio y el stock dicen cuánto había. */
+  saved?: ProductFieldsValues;
+  /** El stock guardado cambió mientras se editaba: hay que volver a mirar el total. */
+  stockMoved?: boolean;
 };
 
 /** Cuántos caracteres van, recién cerca del tope. Sin maxLength: cortaría un texto pegado sin decirlo. */
@@ -33,12 +32,20 @@ function CharacterCount({ text, max }: { text: string; max: number }) {
  * Nombre, descripción, precio y stock, con sus validaciones. No llama a la API: la pantalla
  * usa validateProductFields para obtener los valores en el formato del contrato y el primer campo con error.
  */
-export default function ProductFields({ value, onChange, submitAttempted }: Props) {
+export default function ProductFields({ value, onChange, submitAttempted, saved, stockMoved = false }: Props) {
   const shown = submitAttempted ? validateProductFields(value).errors : null;
   const descriptionMessageId = `${PRODUCT_FIELD_IDS.descripcion}-message`;
 
+  const changed = saved ? changedFields(value, saved) : [];
+
   function update(field: ProductField) {
     return (text: string) => onChange({ ...value, [field]: text });
+  }
+
+  /** Al salir del campo, con los puntos de los miles: "24999" es más fácil de leer mal que "24.999". */
+  function formatWrittenPrice() {
+    const { value: price } = parsePriceInput(value.precio);
+    if (price !== null) update('precio')(formatPriceInput(price));
   }
 
   return (
@@ -62,10 +69,10 @@ export default function ProductFields({ value, onChange, submitAttempted }: Prop
         >
           Descripción
         </label>
-        <textarea
+        <GrowingTextarea
           id={PRODUCT_FIELD_IDS.descripcion}
           name={PRODUCT_FIELD_IDS.descripcion}
-          rows={4}
+          rows={3}
           value={value.descripcion}
           onChange={(e) => update('descripcion')(e.target.value)}
           aria-invalid={shown?.descripcion ? true : undefined}
@@ -80,25 +87,39 @@ export default function ProductFields({ value, onChange, submitAttempted }: Prop
         <CharacterCount text={value.descripcion} max={MAX_DESCRIPTION_LENGTH} />
       </div>
 
-      <TextField
-        id={PRODUCT_FIELD_IDS.precio}
-        label="Precio"
-        inputMode="decimal"
-        autoComplete="off"
-        value={value.precio}
-        onChange={update('precio')}
-        error={shown?.precio}
-      />
+      <div className="grid grid-cols-2 gap-x-3 sm:max-w-md sm:gap-x-4">
+        <TextField
+          id={PRODUCT_FIELD_IDS.precio}
+          label="Precio"
+          symbol="$"
+          inputMode="decimal"
+          autoComplete="off"
+          value={value.precio}
+          onChange={update('precio')}
+          onBlur={formatWrittenPrice}
+          hint={saved && changed.includes('precio') && `Hoy está a ${formatPrice(saved.precio)}`}
+          error={shown?.precio}
+        />
 
-      <TextField
-        id={PRODUCT_FIELD_IDS.stock}
-        label="Stock"
-        inputMode="numeric"
-        autoComplete="off"
-        value={value.stock}
-        onChange={update('stock')}
-        error={shown?.stock}
-      />
+        <TextField
+          id={PRODUCT_FIELD_IDS.stock}
+          label="Stock"
+          inputMode="numeric"
+          autoComplete="off"
+          value={value.stock}
+          onChange={update('stock')}
+          hint={
+            saved &&
+            (stockMoved || changed.includes('stock')) && (
+              <span className={stockMoved ? 'flex gap-1.5 font-medium text-balance text-scaps-warning' : ''}>
+                {stockMoved && <AlertIcon className="mt-0.5 size-3.5 shrink-0" />}
+                {stockSummary(saved.stock, parseStockInput(value.stock).value)}
+              </span>
+            )
+          }
+          error={shown?.stock}
+        />
+      </div>
     </div>
   );
 }

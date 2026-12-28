@@ -135,7 +135,7 @@ Cada entrada apunta a dónde se decidió. La fuente de verdad sigue siendo ese d
 
 ## Archivos huérfanos en R2
 
-**Hoy:** lo que se sube a R2 y no termina en un producto queda en el bucket para siempre. Pasa cuando el admin sube el `.glb` y las fotos y después cancela el alta, cuando reemplaza el `.glb` de un producto (el anterior no se borra) y cuando falla R2 al borrar el archivo de una imagen que ya se sacó de la galería.
+**Hoy:** lo que se sube a R2 y no termina en un producto queda en el bucket para siempre. Pasa cuando el admin sube el `.glb` y las fotos y después cancela el alta, cuando un guardado de la edición se corta con archivos ya subidos y después descarta los cambios o sale, cuando reemplaza el `.glb` de un producto (el anterior no se borra) y cuando falla R2 al borrar el archivo de una imagen que ya se sacó de la galería.
 
 **Lo correcto:** una limpieza periódica que liste la carpeta del entorno (`STORAGE_KEY_PREFIX`), la compare con las URLs que hay en la base (`Producto.glb_url` y `ProductoImagen.url`) y borre lo que no aparezca en ninguna.
 

@@ -1,4 +1,5 @@
 // Los campos de datos de un producto: los comparten el alta y la edición, que validan igual.
+import { formatThousands } from './catalog-filters';
 import { formatPriceInput, parsePriceInput } from './format-price';
 
 // El tope del contrato.
@@ -82,6 +83,25 @@ export function parseStockInput(input: string): StockResult {
   const stock = Number(clean.replace(/\./g, ''));
   if (stock > MAX_STOCK) return { value: null, error: 'El stock no puede superar 1.000.000' };
   return { value: stock, error: null };
+}
+
+/** "Ahora hay 3: sumás 20", para que se note si se escribió lo que llegó y no el total. */
+export function stockSummary(current: number, next: number | null): string {
+  const now = current === 0 ? 'Ahora no hay' : `Ahora hay\u00a0${formatThousands(String(current))}`;
+  if (next === null || next === current) return now;
+  const difference = formatThousands(String(Math.abs(next - current)));
+  return `${now}: ${next > current ? 'sumás' : 'sacás'}\u00a0${difference}`;
+}
+
+/** Los campos que ya no dicen lo guardado, aunque lo escrito todavía no sea válido. */
+export function changedFields(input: ProductFieldsInput, saved: ProductFieldsValues): ProductField[] {
+  const same = {
+    nombre: input.nombre.trim() === saved.nombre.trim(),
+    descripcion: input.descripcion.trim() === (saved.descripcion ?? '').trim(),
+    precio: parsePriceInput(input.precio).value === saved.precio,
+    stock: parseStockInput(input.stock).value === saved.stock,
+  };
+  return (Object.keys(PRODUCT_FIELD_IDS) as ProductField[]).filter((field) => !same[field]);
 }
 
 /** Valida lo escrito: siempre se calcula, y la pantalla decide cuándo mostrar los errores. */

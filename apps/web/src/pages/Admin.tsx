@@ -12,12 +12,12 @@ import { useApiQuery } from '../hooks/useApi';
 import { usePanelPage } from '../hooks/usePanelPage';
 import { useTabReturn } from '../hooks/useTabReturn';
 import {adminListHref, adminListState, countApiPath, listApiPath, parseAdminList, takeEdited, type AdminList, type ListTab} from '../lib/admin-list';
-import { api, sentence, toApiError } from '../lib/api';
+import { sentence } from '../lib/api';
 import { formatPrice } from '../lib/format-price';
 import { focusField } from '../lib/forms';
 import { LOW_STOCK_THRESHOLD } from '../lib/low-stock';
+import { reactivateProduct } from '../lib/product-actions';
 import { coverImage } from '../lib/product-images';
-import { useToastStore } from '../stores/toast-store';
 import type { Paginated } from '../types/pagination';
 import type { ProductDetail } from '../types/product';
 
@@ -348,21 +348,9 @@ export default function Admin() {
     void navigate(adminListHref(next), options);
   }
 
-  async function reactivate(product: ProductDetail) {
-    const { show } = useToastStore.getState();
-    try {
-      await api.patch(`/products/${product.id}`, { activo: true });
-      await refreshChanged();
-      show({ message: `${product.nombre} volvió a estar a la venta` });
-    } catch (error) {
-      void refresh();
-      show({ message: `No pudimos poner a la venta ${product.nombre}. ${sentence(toApiError(error).message)}`, error: true });
-    }
-  }
-
   function handleAction(action: ProductAction, product: ProductDetail) {
     if (rows) acted.current = { index: rows.findIndex(({ id }) => id === product.id), rows };
-    if (action === 'reactivate') void reactivate(product);
+    if (action === 'reactivate') void reactivateProduct(product, refreshChanged, () => void refresh());
     else setDialog({ action, product });
   }
 

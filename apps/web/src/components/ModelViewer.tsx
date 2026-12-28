@@ -281,6 +281,15 @@ export default function ModelViewer({url, className, label = 'Modelo 3D', onProg
     };
   }, [url, onProgress]);
 
+  // Un archivo elegido en el panel (blob:) no se vuelve a abrir: al irse, su modelo sale de la memoria.
+  useEffect(() => {
+    if (!url.startsWith('blob:')) return;
+    return () => {
+      useLoader.clear(GLTFLoader, url);
+      downloaded.delete(url);
+    };
+  }, [url]);
+
   function handleKeyDown(event: KeyboardEvent) {
     const controls = controlsRef.current;
     if (!controls) return;
