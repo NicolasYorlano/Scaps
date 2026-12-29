@@ -1,4 +1,4 @@
-import { buttonClassName, buttonShapeClassName } from '@/components/ui/button';
+import { buttonClassName } from '@/components/ui/button';
 
 // Ocupa la pantalla entera cuando la app falla al dibujarse: ahí tampoco están la barra ni el pie.
 // Los dos botones cargan la página de cero (por eso el inicio es un <a> y no un Link).
@@ -13,10 +13,7 @@ export default function AppError() {
         <button type="button" onClick={() => window.location.reload()} className={buttonClassName('primary')}>
           Volver a cargar
         </button>
-        <a
-          href="/"
-          className={`${buttonShapeClassName()} border-scaps-border-input text-scaps-text-secondary hover:bg-scaps-card-highlight`}
-        >
+        <a href="/" className={buttonClassName('secondary')}>
           Ir al inicio
         </a>
       </div>
