@@ -59,7 +59,7 @@
   /* Radio único del sistema. La guía pide 8 px, pero en campos y botones se ven muy curvos.
      Los carteles y contadores van en píldora (rounded-full). */
   --radius-scaps: 4px;
-  --radius-scaps-inner: calc(var(--radius-scaps) - 1px); /* lo que va pegado adentro de un borde de 1 px */
+  --radius-scaps-inner: calc(var(--radius-scaps) - 1px); /* lo que va pegado adentro de un borde de 1 px, y el casillero */
 
   /* Ancho máximo del contenido (max-w-page): 1600 px de pantalla menos el padding lateral.
      En monitores anchos el contenido queda centrado; los fondos siguen de borde a borde. */

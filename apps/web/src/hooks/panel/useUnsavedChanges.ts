@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useBlocker, type Blocker } from 'react-router';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
 
 // Cerrar sesión no es una navegación y el router no la frena: la barra la pide con leaveSafely y pregunta
 // la pantalla que tenga cambios sin guardar, si hay una.
@@ -12,14 +11,11 @@ export function leaveSafely(leave: () => void): void {
   else leave();
 }
 
-/** Lo que dice el aviso: en la edición se pierden cambios y en el alta, el producto entero. */
-type LeaveTexts = { title: string; message: string; confirmLabel: string; cancelLabel: string };
-
 /**
  * Pregunta antes de salir con cambios sin guardar; al recargar o cerrar la pestaña, el aviso es el del navegador.
- * La pantalla dibuja `dialog`. Va uno solo por pantalla: el router atiende un único bloqueo a la vez.
+ * La pantalla dibuja el diálogo, con sus textos. Va uno solo por pantalla: el router atiende un único bloqueo a la vez.
  */
-export function useUnsavedChanges(dirty: boolean, { title, message, confirmLabel, cancelLabel }: LeaveTexts) {
+export function useUnsavedChanges(dirty: boolean) {
   // Ya se decidió salir. Un ref y no un estado: el router vuelve a preguntar antes del próximo render.
   const leaving = useRef(false);
   const blocker = useBlocker(
@@ -68,18 +64,14 @@ export function useUnsavedChanges(dirty: boolean, { title, message, confirmLabel
     blocker.reset?.();
   }
 
-  const dialog = (
-    <ConfirmDialog
+  return {
+    /** Para el ConfirmDialog de la pantalla. */
+    dialog: {
       // Si se terminó de guardar mientras preguntaba, ya no hay nada que perder: se cierra.
-      open={dirty && (pending !== null || (blocker.state === 'blocked' && blocker.location !== dismissed))}
-      title={title}
-      message={<p>{message}</p>}
-      confirmLabel={confirmLabel}
-      cancelLabel={cancelLabel}
-      onConfirm={confirm}
-      onClose={close}
-    />
-  );
-
-  return { dialog, allowLeave };
+      open: dirty && (pending !== null || (blocker.state === 'blocked' && blocker.location !== dismissed)),
+      onConfirm: confirm,
+      onClose: close,
+    },
+    allowLeave,
+  };
 }

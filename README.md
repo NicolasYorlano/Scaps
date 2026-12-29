@@ -292,7 +292,7 @@ src/
 ```
 
 - **Dónde va cada archivo:** primero qué es (componente, hook o función) y después de qué tema. Si lo usan varios temas, va suelto en `hooks/` o `lib/`, o en `ui/` si es un componente.
-- **Quién importa a quién:** `pages` → `components` → `hooks` → `lib`, nunca al revés. `ui/` e `icons/` no conocen los otros temas, la tienda no importa del panel y `three` va solo en `viewer/`.
+- **Quién importa a quién:** `pages` → `components` → `hooks` → `lib`, nunca al revés. `ui/` e `icons/` no conocen los otros temas, la tienda no importa del panel y `three` va solo en `viewer/`. Lo revisa `npm run lint`, que además avisa si un archivo pasa las 300 líneas (sin contar los comentarios).
 - **Cómo se importa:** `./` dentro de la misma carpeta y `@/` para todo lo demás (`@/` es `apps/web/src`).
 
 ---
