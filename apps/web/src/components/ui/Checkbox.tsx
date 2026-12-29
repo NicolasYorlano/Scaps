@@ -14,7 +14,7 @@ export default function Checkbox({ checked, onChange }: Props) {
         className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
       />
       {/* El input es invisible: el foco del teclado se dibuja en la caja. */}
-      <span className="pointer-events-none absolute inset-0 rounded-[3px] border border-scaps-border-input bg-scaps-sunken transition-colors peer-checked:border-scaps-text peer-checked:bg-scaps-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-scaps-text" />
+      <span className="pointer-events-none absolute inset-0 rounded-scaps-inner border border-scaps-border-input bg-scaps-sunken transition-colors peer-checked:border-scaps-text peer-checked:bg-scaps-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-scaps-text" />
       <svg
         aria-hidden="true"
         viewBox="0 0 12 12"

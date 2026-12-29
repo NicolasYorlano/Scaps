@@ -62,6 +62,21 @@ export function photoTextId({ key }: Photo): string {
   return `photo-text-${key}`;
 }
 
+export function photoRemoveId({ key }: Photo): string {
+  return `photo-remove-${key}`;
+}
+
+export function photoUndoId({ key }: Photo): string {
+  return `photo-undo-${key}`;
+}
+
+/** Antes o después en la galería. */
+export type PhotoStep = -1 | 1;
+
+export function photoMoveId({ key }: Photo, step: PhotoStep): string {
+  return `photo-move-${step < 0 ? 'up' : 'down'}-${key}`;
+}
+
 /** El id de lo primero que falta en la galería, para focusField: una foto, o la frase de alguna. Sin nada, null. */
 export function firstInvalidPhoto(gallery: Gallery): string | null {
   const kept = keptPhotos(gallery);

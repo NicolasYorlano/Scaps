@@ -62,10 +62,18 @@ export default tseslint.config(
   importRule('**', THREE),
   importRule('{lib,stores}/**', THREE, forbid('pages|components|hooks|lib/panel')),
   importRule('lib/panel/**', THREE, forbid('pages|components|hooks')),
+  importRule('hooks/**', THREE, forbid('pages|components|(hooks|lib)/panel')),
+  importRule('hooks/panel/**', THREE, forbid('pages|components')),
   importRule('components/**', THREE, forbid(`pages|${PANEL}`)),
   importRule('components/panel/**', THREE, forbid('pages')),
   importRule('components/viewer/**', forbid(`pages|${PANEL}`)),
   importRule('components/{ui,icons}/**', THREE, forbid(`pages|${OTHER_THEMES}`)),
+
+  // Un archivo así de largo suele tener varias cosas adentro: es un aviso, no frena.
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    rules: { 'max-lines': ['warn', { max: 300, skipBlankLines: true, skipComments: true }] },
+  },
 
   // Backend: Node + globals de Jest para los tests.
   {
