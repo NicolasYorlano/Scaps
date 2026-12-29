@@ -69,3 +69,8 @@ export function formatPriceInput(amount: string): string {
   const grouped = formatThousands(integer);
   return cents === '00' ? grouped : `${grouped},${cents}`;
 }
+
+/** "1 producto" · "32 productos". */
+export function productCount(total: number): string {
+  return total === 1 ? '1 producto' : `${total} productos`;
+}
