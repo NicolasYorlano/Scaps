@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {Link, NavigationType, useLocation, useNavigate, useNavigationType} from 'react-router';
+import { buttonClassName } from '@/components/ui/button';
 import CartIcon from '@/components/icons/CartIcon';
 import FormAlert from '@/components/ui/FormAlert';
 import LineNotice from '@/components/ui/LineNotice';
@@ -8,10 +9,13 @@ import QuantitySelector from '@/components/cart/QuantitySelector';
 import RelatedProducts from '@/components/catalog/RelatedProducts';
 import SavedItemsNotice from '@/components/cart/SavedItemsNotice';
 import SoldOutBadge from '@/components/product/SoldOutBadge';
+import Spinner from '@/components/ui/Spinner';
+import { actionLinkClassName } from '@/components/ui/text-styles';
 import { useCartRefresh } from '@/hooks/cart/useCartRefresh';
+import { usePageTitle } from '@/hooks/usePageTitle';
 import { sentence, toApiError } from '@/lib/api';
 import { exceedsStock, isCheckoutReady, isSoldOut } from '@/lib/cart/cart';
-import { formatPrice } from '@/lib/format-price';
+import { formatPrice } from '@/lib/format';
 import { focusField } from '@/lib/forms';
 import { loginState } from '@/lib/auth/login-redirect';
 import { useCartStatus, useCartStore, useCartUnitCount } from '@/stores/cart-store';
@@ -57,14 +61,9 @@ const amountCellClassName = 'ml-auto flex flex-col items-end @3xl:contents';
 const headerClassName =
   'hidden grid-cols-[minmax(0,1fr)_9rem_7rem_5rem] gap-x-6 rounded-t-scaps-inner border-b border-scaps-border-row bg-scaps-card-highlight px-6 py-3 text-xs font-medium tracking-wider text-scaps-text-muted uppercase @3xl:grid';
 
-const primaryButtonClassName =
-  'flex h-12 items-center justify-center rounded-scaps border border-scaps-border-primary px-6 text-sm font-medium text-scaps-text-on-primary transition-colors hover:bg-scaps-card-highlight';
-// El resumen ya tiene el fondo del hover de primaryButtonClassName: acá el hover aclara el borde y el fondo.
+// El resumen ya tiene el fondo del hover de los otros botones: acá el hover aclara el borde y el fondo.
 const checkoutButtonClassName =
   'flex h-12 w-full items-center justify-center gap-2 rounded-scaps border border-scaps-border-primary px-6 text-sm font-medium text-scaps-text-on-primary transition-colors hover:border-scaps-text hover:bg-scaps-text/10 aria-disabled:cursor-not-allowed aria-disabled:border-scaps-border aria-disabled:text-scaps-text-annotation aria-disabled:hover:border-scaps-border aria-disabled:hover:bg-transparent';
-// -my-3 py-3: 44 px de área táctil sin mover el texto, como los enlaces de la ficha.
-const textButtonClassName =
-  '-my-3 cursor-pointer py-3 font-medium whitespace-nowrap text-scaps-text underline underline-offset-4 hover:text-scaps-text-secondary';
 // El área táctil la da el ::after y crece a los costados y hacia abajo, hasta el borde de la línea: hacia arriba pisaría el subtotal.
 const removeButtonClassName =
   'relative cursor-pointer text-sm font-medium whitespace-nowrap text-scaps-text-secondary underline underline-offset-4 hover:text-scaps-text after:absolute after:-inset-x-2 after:top-0 after:-bottom-4 @3xl:after:-inset-y-3 aria-disabled:cursor-not-allowed aria-disabled:text-scaps-text-annotation aria-disabled:no-underline';
@@ -423,12 +422,7 @@ function Summary({ units, total, updating, reason, finishing, onCheckout, ref }:
         }}
         className={`mt-6 ${checkoutButtonClassName} ${finishing ? 'cursor-progress' : ''}`}
       >
-        {finishing && (
-          <span
-            aria-hidden="true"
-            className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-current/30 border-t-current motion-reduce:animate-none"
-          />
-        )}
+        {finishing && <Spinner />}
         Finalizar compra
       </button>
       {reason && (
@@ -436,7 +430,7 @@ function Summary({ units, total, updating, reason, finishing, onCheckout, ref }:
           <LineNotice>{reason}</LineNotice>
         </div>
       )}
-      <Link to="/catalogo" className={`mt-5 self-center text-sm ${textButtonClassName} text-scaps-text-secondary hover:text-scaps-text`}>
+      <Link to="/catalogo" className={`mt-5 self-center text-sm ${actionLinkClassName} text-scaps-text-secondary hover:text-scaps-text`}>
         Seguir comprando
       </Link>
     </aside>
@@ -480,12 +474,7 @@ function CheckoutBar({ total, updating, reason, finishing, onCheckout, hidden }:
           }}
           className={`${checkoutButtonClassName} ml-auto w-auto! shrink-0 ${finishing ? 'cursor-progress' : ''}`}
         >
-          {finishing && (
-            <span
-              aria-hidden="true"
-              className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-current/30 border-t-current motion-reduce:animate-none"
-            />
-          )}
+          {finishing && <Spinner />}
           Finalizar compra
         </button>
       </div>
@@ -570,6 +559,7 @@ export default function Carrito() {
   // Si la pantalla sigue abierta: lo lee Finalizar compra después de esperar.
   const mounted = useRef(false);
   useCartRefresh();
+  usePageTitle('Carrito');
 
   useEffect(() => {
     mounted.current = true;
@@ -598,10 +588,6 @@ export default function Carrito() {
     window.scrollTo(0, 0);
     // Llegando por un enlace, el foco va al título: un lector de pantalla anuncia la pantalla.
     if (navigationType !== NavigationType.Pop) focusField(TITLE_ID, { preventScroll: true });
-    document.title = 'Carrito | Scaps';
-    return () => {
-      document.title = 'Scaps';
-    };
   }, [navigationType]);
 
   const items = cart?.items ?? [];
@@ -661,7 +647,7 @@ export default function Carrito() {
             className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-scaps border border-scaps-border-input bg-scaps-card-highlight px-3.5 py-3 text-sm text-scaps-text"
           >
             <span>No pudimos actualizar tu carrito. {loadError.message}</span>
-            <button type="button" onClick={() => void useCartStore.getState().load()} className={textButtonClassName}>
+            <button type="button" onClick={() => void useCartStore.getState().load()} className={`cursor-pointer ${actionLinkClassName}`}>
               Reintentar
             </button>
           </div>
@@ -671,7 +657,7 @@ export default function Carrito() {
         {isGuest && sessionExpired && (loading || items.length > 0) && (
           <p className="mt-6 rounded-scaps border border-scaps-border-input bg-scaps-card-highlight px-3.5 py-3 text-sm text-scaps-text">
             Tu sesión venció.{' '}
-            <Link to="/login" state={loginLinkState} className={textButtonClassName}>
+            <Link to="/login" state={loginLinkState} className={actionLinkClassName}>
               Ingresá
             </Link>{' '}
             para ver también lo que ya tenías.
@@ -687,7 +673,7 @@ export default function Carrito() {
             <p role="alert" className="max-w-md text-sm text-scaps-text-secondary">
               {loadError?.message ?? 'Volvé a intentar en un momento.'}
             </p>
-            <button type="button" onClick={retry} className={primaryButtonClassName}>
+            <button type="button" onClick={retry} className={buttonClassName('primary')}>
               Reintentar
             </button>
           </section>
@@ -703,13 +689,13 @@ export default function Carrito() {
             <h2 id={EMPTY_TITLE_ID} tabIndex={-1} className="font-display text-heading text-scaps-text outline-none">
               Tu carrito está vacío
             </h2>
-            <Link to="/catalogo" className={`mt-2 ${primaryButtonClassName}`}>
+            <Link to="/catalogo" className={`mt-2 ${buttonClassName('primary')}`}>
               Ver catálogo
             </Link>
             {isGuest && (
               <p className="text-sm text-scaps-text-secondary">
                 ¿Ya tenés cuenta?{' '}
-                <Link to="/login" state={loginLinkState} className={textButtonClassName}>
+                <Link to="/login" state={loginLinkState} className={actionLinkClassName}>
                   Ingresá
                 </Link>{' '}
                 para ver tu carrito.

@@ -14,6 +14,11 @@ export function formatPrice(amount: string): string {
   return ars.format(Number(amount));
 }
 
+/** "23000" → "23.000": como se ven los precios en las cards. */
+export function formatThousands(digits: string): string {
+  return digits.replace(/\B(?=(\d{3})+$)/g, '.');
+}
+
 // El tope del contrato, 99999999.99: hasta ocho cifras enteras.
 const MAX_PRICE_DIGITS = 8;
 
@@ -61,6 +66,6 @@ export function parsePriceInput(input: string): PriceInputResult {
  */
 export function formatPriceInput(amount: string): string {
   const [integer, cents = '00'] = amount.split('.');
-  const grouped = integer.replace(/\B(?=(\d{3})+$)/g, '.');
+  const grouped = formatThousands(integer);
   return cents === '00' ? grouped : `${grouped},${cents}`;
 }

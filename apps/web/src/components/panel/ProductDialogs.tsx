@@ -2,8 +2,9 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import type { ProductAction } from './ProductMenu';
 import ProductSummary from './ProductSummary';
 import StockDialog from './StockDialog';
+import { fieldLabelClassName } from '@/components/ui/text-styles';
 import { api } from '@/lib/api';
-import { formatThousands } from '@/lib/catalog/catalog-filters';
+import { formatThousands } from '@/lib/format';
 import { useToastStore } from '@/stores/toast-store';
 import type { ProductDetail } from '@/types/product';
 
@@ -60,11 +61,11 @@ export default function ProductDialogs({ dialog: { action, product }, featured, 
         message={
           <>
             <p>Es el que se ve en la página de inicio de la tienda.</p>
-            <p className="mt-2 text-xs font-medium tracking-[0.06em] text-scaps-text-muted uppercase">Entra</p>
+            <p className={`mt-2 ${fieldLabelClassName}`}>Entra</p>
             <ProductSummary product={product} />
             {featured && (
               <>
-                <p className="mt-2 text-xs font-medium tracking-[0.06em] text-scaps-text-muted uppercase">Sale</p>
+                <p className={`mt-2 ${fieldLabelClassName}`}>Sale</p>
                 <ProductSummary product={featured} />
               </>
             )}

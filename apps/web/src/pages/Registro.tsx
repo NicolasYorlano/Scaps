@@ -1,15 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
+import AuthCard from '@/components/auth/AuthCard';
 import FormAlert from '@/components/ui/FormAlert';
 import GoogleButton from '@/components/auth/GoogleButton';
 import ShowPasswordToggle from '@/components/auth/ShowPasswordToggle';
 import SubmitButton from '@/components/ui/SubmitButton';
 import TextField from '@/components/ui/TextField';
+import { textLinkClassName } from '@/components/ui/text-styles';
 import { api } from '@/lib/api';
 import { emailError, focusField } from '@/lib/forms';
 import { GOOGLE_HELP } from '@/lib/auth/google';
 import { returnPath } from '@/lib/auth/login-redirect';
 import { useApiAction } from '@/hooks/useApi';
+import { usePageTitle } from '@/hooks/usePageTitle';
 import { useSessionStore, type AuthResult } from '@/stores/session-store';
 
 interface RegisterArgs {
@@ -42,13 +45,11 @@ export default function Registro() {
     api.post<AuthResult>('/auth/register', body),
   );
 
+  usePageTitle('Crear cuenta');
+
   useEffect(() => {
     // La SPA no vuelve sola arriba al cambiar de ruta: se llega, por ejemplo, desde el pie del login.
     window.scrollTo(0, 0);
-    document.title = 'Crear cuenta | Scaps';
-    return () => {
-      document.title = 'Scaps';
-    };
   }, []);
 
   // Derivados: se muestran recién al enviar y se van solos al corregir el campo.
@@ -89,88 +90,81 @@ export default function Registro() {
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-scaps-canvas px-6 py-12 lg:px-12">
-      <div className="w-full max-w-110 rounded-scaps border border-scaps-border bg-scaps-card p-6 sm:p-8">
-        <h1 className="font-display text-heading text-scaps-text">Crear cuenta</h1>
-        {/* Por qué está acá quien tocó Finalizar compra. */}
-        {fromCheckout && (
-          <p className="mt-3 text-sm text-pretty text-scaps-text-secondary">
-            Creá tu cuenta para finalizar tu compra. Tu carrito queda guardado.
-          </p>
-        )}
+    <AuthCard title="Crear cuenta">
+      {/* Por qué está acá quien tocó Finalizar compra. */}
+      {fromCheckout && (
+        <p className="mt-3 text-sm text-pretty text-scaps-text-secondary">
+          Creá tu cuenta para finalizar tu compra. Tu carrito queda guardado.
+        </p>
+      )}
 
-        {/* noValidate: los avisos los da el formulario, no el globo del navegador. */}
-        <form noValidate className="mt-6 flex flex-col gap-4" onSubmit={(e) => void handleSubmit(e)}>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <TextField
-              id="nombre"
-              label="Nombre"
-              required
-              autoComplete="given-name"
-              value={nombre}
-              onChange={setNombre}
-              error={shown?.nombre}
-            />
-            <TextField
-              id="apellido"
-              label="Apellido"
-              required
-              autoComplete="family-name"
-              value={apellido}
-              onChange={setApellido}
-              error={shown?.apellido}
-            />
-          </div>
-
+      {/* noValidate: los avisos los da el formulario, no el globo del navegador. */}
+      <form noValidate className="mt-6 flex flex-col gap-4" onSubmit={(e) => void handleSubmit(e)}>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TextField
-            id="email"
-            label="Email"
-            type="email"
+            id="nombre"
+            label="Nombre"
             required
-            autoComplete="email"
-            value={email}
-            onChange={setEmail}
-            error={shown?.email ?? emailTaken?.message}
-            errorHelp={emailTaken ? GOOGLE_HELP : undefined}
+            autoComplete="given-name"
+            value={nombre}
+            onChange={setNombre}
+            error={shown?.nombre}
           />
-
           <TextField
-            id="password"
-            label="Contraseña"
-            type={showPassword ? 'text' : 'password'}
+            id="apellido"
+            label="Apellido"
             required
-            autoComplete="new-password"
-            value={password}
-            onChange={setPassword}
-            error={shown?.password}
-            hint={`Mínimo ${MIN_PASSWORD_LENGTH} caracteres`}
-          >
-            <ShowPasswordToggle
-              checked={showPassword}
-              onChange={setShowPassword}
-            />
-          </TextField>
+            autoComplete="family-name"
+            value={apellido}
+            onChange={setApellido}
+            error={shown?.apellido}
+          />
+        </div>
 
-          {formError && <FormAlert messages={formError.messages} />}
+        <TextField
+          id="email"
+          label="Email"
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={setEmail}
+          error={shown?.email ?? emailTaken?.message}
+          errorHelp={emailTaken ? GOOGLE_HELP : undefined}
+        />
 
-          <SubmitButton loading={loading} loadingLabel="Creando cuenta…">
-            Crear cuenta
-          </SubmitButton>
+        <TextField
+          id="password"
+          label="Contraseña"
+          type={showPassword ? 'text' : 'password'}
+          required
+          autoComplete="new-password"
+          value={password}
+          onChange={setPassword}
+          error={shown?.password}
+          hint={`Mínimo ${MIN_PASSWORD_LENGTH} caracteres`}
+        >
+          <ShowPasswordToggle
+            checked={showPassword}
+            onChange={setShowPassword}
+          />
+        </TextField>
 
-          <GoogleButton />
+        {formError && <FormAlert messages={formError.messages} />}
 
-          <p className="text-center text-sm text-scaps-text-secondary">
-            ¿Ya tenés cuenta?{' '}
-            <Link
-              to="/login"
-              state={redirectState}
-              className="text-scaps-text underline underline-offset-4 hover:text-scaps-text-secondary"
-            >
-              Ingresar
-            </Link>
-          </p>
-        </form>
-      </div>
-    </main>
+        <SubmitButton loading={loading} loadingLabel="Creando cuenta…">
+          Crear cuenta
+        </SubmitButton>
+
+        <GoogleButton />
+
+        <p className="text-center text-sm text-scaps-text-secondary">
+          ¿Ya tenés cuenta?{' '}
+          <Link to="/login" state={redirectState} className={textLinkClassName}>
+            Ingresar
+          </Link>
+        </p>
+      </form>
+    </AuthCard>
   );
 }

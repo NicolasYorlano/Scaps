@@ -1,9 +1,12 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import AlertIcon from '@/components/icons/AlertIcon';
+import { buttonClassName } from '@/components/ui/button';
 import CubeIcon from '@/components/icons/CubeIcon';
+import DropOverlay from './DropOverlay';
 import ErrorBoundary from '@/components/ui/ErrorBoundary';
 import FileButton from './FileButton';
 import PanelSection from '@/components/panel/PanelSection';
+import Spinner from '@/components/ui/Spinner';
 import UploadLine from './UploadLine';
 import { useFileDrop } from '@/hooks/panel/useFileDrop';
 import { useRotateHint } from '@/hooks/viewer/useRotateHint';
@@ -18,9 +21,6 @@ const ModelViewer = lazy(() => import('@/components/viewer/ModelViewer'));
 const TITLE_ID = 'model-title';
 export const PICK_MODEL_ID = 'product-modelo';
 const MESSAGE_ID = 'product-modelo-message';
-
-const secondaryButtonClassName =
-  'flex h-11 items-center justify-center rounded-scaps border border-scaps-border-input text-sm font-medium whitespace-nowrap text-scaps-text-secondary transition-colors enabled:hover:border-scaps-border-primary enabled:hover:bg-scaps-card-highlight enabled:hover:text-scaps-text-on-primary';
 
 // Por qué no se ve: el modelo, el código del visor o el navegador.
 type Failure = 'model' | 'viewer' | 'webgl';
@@ -76,12 +76,12 @@ function ModelPreview({ url, label, isNew }: PreviewProps) {
             )}
             {view === 'viewer' ? (
               // Un archivo del visor que no llega no vuelve solo: hace falta la página nueva.
-              <button type="button" onClick={() => window.location.reload()} className={`${secondaryButtonClassName} px-5`}>
+              <button type="button" onClick={() => window.location.reload()} className={buttonClassName('secondary', 'sm')}>
                 Recargar la página
               </button>
             ) : (
               view !== 'webgl' && (
-                <button type="button" onClick={handleOpen} className={`${secondaryButtonClassName} px-5`}>
+                <button type="button" onClick={handleOpen} className={buttonClassName('secondary', 'sm')}>
                   Ver en 3D
                 </button>
               )
@@ -112,7 +112,7 @@ function ModelPreview({ url, label, isNew }: PreviewProps) {
         )}
         {view === 'loading' && (
           <p aria-hidden="true" className="flex items-center gap-2 text-sm text-scaps-text-secondary">
-            <span className="size-3.5 animate-spin rounded-full border-2 border-current/30 border-t-current motion-reduce:animate-none" />
+            <Spinner />
             Cargando 3D…
             {progress !== null && <span className="tabular-nums">{progress} %</span>}
           </p>
@@ -222,18 +222,14 @@ export default function ModelField({url, productName, value: { picked, rejected 
                 // El botón desaparece: el foco pasa al de al lado.
                 focusField(PICK_MODEL_ID);
               }}
-              className={`${secondaryButtonClassName} grow px-4`}
+              className={`${buttonClassName('secondary', 'xs')} grow`}
             >
               Volver al anterior
             </button>
           )}
         </div>
 
-        {drop.over && (
-          <div className="pointer-events-none absolute -inset-2 flex items-center justify-center rounded-scaps border-2 border-dashed border-scaps-edit bg-scaps-card/85 sm:-inset-3">
-            <p className="rounded-full bg-scaps-card-highlight px-5 py-2.5 text-base font-medium text-scaps-text">Soltá el modelo acá</p>
-          </div>
-        )}
+        {drop.over && <DropOverlay>Soltá el modelo acá</DropOverlay>}
       </div>
     </PanelSection>
   );

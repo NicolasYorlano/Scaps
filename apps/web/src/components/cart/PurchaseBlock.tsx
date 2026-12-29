@@ -1,9 +1,12 @@
 import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { buttonClassName } from '@/components/ui/button';
 import QuantitySelector from './QuantitySelector';
 import LineNotice from '@/components/ui/LineNotice';
 import LowStockBadge from '@/components/product/LowStockBadge';
 import SoldOutBadge from '@/components/product/SoldOutBadge';
+import Spinner from '@/components/ui/Spinner';
+import { actionLinkClassName } from '@/components/ui/text-styles';
 import { toApiError } from '@/lib/api';
 import { getAvailableToAdd } from '@/lib/cart/cart';
 import { lowStockLabel } from '@/lib/catalog/low-stock';
@@ -17,15 +20,7 @@ type Props = {
   onStale: () => void;
 };
 
-// aria-disabled y no disabled, como SubmitButton: el botón conserva el foco
-// mientras agrega. Los clics de más los ignora handleAdd.
-const addButtonClassName =
-  'flex h-11 min-w-38 flex-1 items-center justify-center gap-2 rounded-scaps border border-scaps-border-primary px-4 text-sm font-medium text-scaps-text-on-primary transition-colors hover:bg-scaps-card-highlight aria-disabled:cursor-not-allowed aria-disabled:border-scaps-border aria-disabled:text-scaps-text-annotation aria-disabled:hover:bg-transparent';
-
 const noticeClassName = 'text-sm text-scaps-text-secondary';
-
-const linkClassName =
-  '-my-3 py-3 font-medium whitespace-nowrap text-scaps-text underline underline-offset-4 hover:text-scaps-text-secondary';
 
 /** Selector de cantidad y Agregar al carrito, debajo de la descripción de la ficha. El stock nunca se muestra. */
 export default function PurchaseBlock({ product, onStale }: Props) {
@@ -137,21 +132,17 @@ export default function PurchaseBlock({ product, onStale }: Props) {
             label={`Cantidad de ${product.nombre}`}
           />
         )}
-        {/* cursor-progress!: sin el ! le gana el cursor de aria-disabled. */}
+        {/* aria-disabled y no disabled, como SubmitButton: el botón conserva el foco
+            mientras agrega. Los clics de más los ignora handleAdd. */}
         <button
           ref={addButtonRef}
           type="button"
           aria-disabled={unavailable || adding}
           aria-describedby={describedById}
           onClick={() => void handleAdd()}
-          className={`${addButtonClassName} ${adding ? 'cursor-progress!' : ''}`}
+          className={`${buttonClassName(unavailable || adding ? 'off' : 'primary', 'xs')} min-w-38 flex-1 gap-2 ${adding ? 'cursor-progress' : unavailable ? 'cursor-not-allowed' : ''}`}
         >
-          {adding && (
-            <span
-              aria-hidden="true"
-              className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-current/30 border-t-current motion-reduce:animate-none"
-            />
-          )}
+          {adding && <Spinner />}
           {adding ? 'Agregando…' : 'Agregar al carrito'}
         </button>
       </div>
@@ -164,7 +155,7 @@ export default function PurchaseBlock({ product, onStale }: Props) {
             Agregado al carrito.{' '}
             {/* Con todas en el carrito, el enlace ya está en el aviso de abajo. */}
             {!allInCart && (
-              <Link to="/carrito" className={linkClassName}>
+              <Link to="/carrito" className={actionLinkClassName}>
                 Ver carrito
               </Link>
             )}
@@ -175,7 +166,7 @@ export default function PurchaseBlock({ product, onStale }: Props) {
       {allInCart && (
         <p className={noticeClassName}>
           <span id={allInCartId}>Ya tenés en el carrito todas las unidades disponibles.</span>{' '}
-          <Link to="/carrito" className={linkClassName}>
+          <Link to="/carrito" className={actionLinkClassName}>
             Ver carrito
           </Link>
         </p>
@@ -185,7 +176,7 @@ export default function PurchaseBlock({ product, onStale }: Props) {
       {cartFailed && (
         <LineNotice alert>
           No pudimos cargar tu carrito.{' '}
-          <button type="button" onClick={retryCart} className={linkClassName}>
+          <button type="button" onClick={retryCart} className={actionLinkClassName}>
             Reintentar
           </button>
         </LineNotice>

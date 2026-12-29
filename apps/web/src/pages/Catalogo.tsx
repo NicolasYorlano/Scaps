@@ -1,10 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { buttonClassName } from '@/components/ui/button';
 import CatalogCard, { CatalogCardSkeleton } from '@/components/catalog/CatalogCard';
 import CatalogToolbar from '@/components/catalog/CatalogToolbar';
 import CubeIcon from '@/components/icons/CubeIcon';
+import Spinner from '@/components/ui/Spinner';
 import { useApiQuery } from '@/hooks/useApi';
 import { useCartRefresh } from '@/hooks/cart/useCartRefresh';
+import { usePageTitle } from '@/hooks/usePageTitle';
 import { api, toApiError, type ApiError } from '@/lib/api';
 import {countPanelFilters, hasActiveFilters, parseCatalogFilters, toApiPath, toSearchParams, withoutFilters, type CatalogFilters} from '@/lib/catalog/catalog-filters';
 import { catalogState } from '@/lib/catalog/catalog-return';
@@ -24,9 +27,6 @@ const LOAD_MORE_ID = 'catalog-load-more';
 
 const gridClassName =
   'mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-6 lg:mt-4 lg:grid-cols-4';
-
-const actionButtonClassName =
-  'h-12 rounded-scaps border border-scaps-border-primary px-6 text-sm font-medium text-scaps-text-on-primary transition-colors hover:bg-scaps-card-highlight';
 
 function countLabel(total: number) {
   return total === 1 ? '1 producto' : `${total} productos`;
@@ -176,14 +176,9 @@ function Grid({ products, total, busy, filtered, linkState, hasMore, loadingMore
             type="button"
             aria-disabled={loadingMore}
             onClick={onLoadMore}
-            className={`${actionButtonClassName} flex w-full items-center justify-center gap-2 md:w-auto ${loadingMore ? 'cursor-progress' : ''}`}
+            className={`${buttonClassName('primary')} w-full gap-2 md:w-auto ${loadingMore ? 'cursor-progress' : ''}`}
           >
-            {loadingMore && (
-              <span
-                aria-hidden="true"
-                className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current/30 border-t-current motion-reduce:animate-none"
-              />
-            )}
+            {loadingMore && <Spinner />}
             {loadingMore ? 'Cargando…' : 'Cargar más'}
           </button>
         </div>
@@ -233,13 +228,7 @@ export default function Catalogo() {
             ? countLabel(total)
             : '';
 
-  const query = filters.q;
-  useEffect(() => {
-    document.title = query ? `“${query}” en el catálogo | Scaps` : 'Catálogo | Scaps';
-    return () => {
-      document.title = 'Scaps';
-    };
-  }, [query]);
+  usePageTitle(filters.q ? `“${filters.q}” en el catálogo` : 'Catálogo');
 
   function applyFilters(next: CatalogFilters, { replace = false } = {}) {
     const nextSearch = toSearchParams(next).toString();
@@ -321,7 +310,7 @@ export default function Catalogo() {
                 reload();
                 focusSummary();
               }}
-              className={actionButtonClassName}
+              className={buttonClassName('primary')}
             >
               Reintentar
             </button>
@@ -333,7 +322,7 @@ export default function Catalogo() {
                 ? `No encontramos productos para “${filters.q}”`
                 : 'No encontramos productos con esos filtros'}
             </p>
-            <button type="button" onClick={clearFilters} className={actionButtonClassName}>
+            <button type="button" onClick={clearFilters} className={buttonClassName('primary')}>
               {onlySearch ? 'Ver todo el catálogo' : 'Limpiar filtros'}
             </button>
           </div>

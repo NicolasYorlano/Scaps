@@ -6,6 +6,7 @@ import PhotoGallery from '@/components/panel/form/PhotoGallery';
 import ProductFields from '@/components/panel/form/ProductFields';
 import {BackLink, ProductColumns, ProductFieldset, ProductFormSkeleton, contentClassName, pageClassName} from '@/components/panel/form/ProductFormLayout';
 import SaveBar from '@/components/panel/form/SaveBar';
+import { fieldLabelClassName } from '@/components/ui/text-styles';
 import { useNameMatches } from '@/hooks/panel/useNameMatches';
 import { usePanelPage } from '@/hooks/panel/usePanelPage';
 import { useUnsavedChanges } from '@/hooks/panel/useUnsavedChanges';
@@ -32,8 +33,6 @@ const LEAVE_TEXTS = {
   confirmLabel: 'Salir sin terminar',
   cancelLabel: 'Seguir creando',
 };
-
-const termClassName = 'text-xs font-medium tracking-[0.06em] text-scaps-text-muted uppercase';
 
 /** El nombre, si sirve: lo llevan las frases sugeridas y la ruta. */
 function validName(fields: ProductFieldsInput): string {
@@ -180,7 +179,7 @@ export default function NuevoProducto() {
                 <ModelField url={null} productName={name} value={model} onChange={setModel} submitAttempted={submitAttempted} upload={upload} />
                 <PanelSection id="store-title" title="En la tienda">
                   <dl className="flex flex-col gap-1 text-sm">
-                    <dt className={termClassName}>Ruta</dt>
+                    <dt className={fieldLabelClassName}>Ruta</dt>
                     <dd className={`min-w-0 break-all ${name ? 'text-scaps-text' : 'text-scaps-text-muted'}`}>
                       {name ? `/producto/${freeSlug(name, takenSlugs)}` : 'Se arma con el nombre.'}
                     </dd>

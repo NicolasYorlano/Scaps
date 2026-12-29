@@ -1,13 +1,15 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { preload } from 'react-dom';
 import { Link } from 'react-router';
+import { buttonClassName } from '@/components/ui/button';
 import ErrorBoundary from '@/components/ui/ErrorBoundary';
 import ProductImage from '@/components/product/ProductImage';
 import { SLOW_SERVER_MESSAGE } from '@/components/layout/SlowServerNotice';
 import SoldOutBadge from '@/components/product/SoldOutBadge';
+import Spinner from '@/components/ui/Spinner';
 import { useApiQuery } from '@/hooks/useApi';
 import { useRotateHint } from '@/hooks/viewer/useRotateHint';
-import { formatPrice } from '@/lib/format-price';
+import { formatPrice } from '@/lib/format';
 import { supportsWebGL } from '@/lib/webgl';
 import { useRequestStore } from '@/stores/request-store';
 import type { GalleryImage, ProductDetail } from '@/types/product';
@@ -283,8 +285,8 @@ function Stage({ product, loading }: StageProps) {
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             {/* Donde va a aparecer la gorra. */}
             {waiting && (
-              <div
-                className={`absolute top-[56%] left-[45.8%] h-11 w-11 -translate-1/2 animate-spin rounded-full border-2 border-current/30 border-t-current text-scaps-text-secondary motion-reduce:animate-none lg:h-14 lg:w-14 ${waitClassName}`}
+              <Spinner
+                className={`absolute top-[56%] left-[45.8%] size-11 -translate-1/2 text-scaps-text-secondary lg:size-14 ${waitClassName}`}
               />
             )}
             {/* Las puntas del plato: para dónde gira (animate-arrow-*, en index.css). Con el teclado no hay nada que arrastrar. */}
@@ -377,7 +379,7 @@ export default function Landing() {
               El botón de la app; con fondo propio, para leerse aunque la gorra pase por detrás. */}
           <Link
             to="/catalogo"
-            className="flex h-12 w-full shrink-0 items-center justify-center rounded-scaps border border-scaps-border-primary bg-scaps-canvas px-6 text-sm font-medium text-scaps-text-on-primary transition-colors hover:bg-scaps-card-highlight md:w-auto landscape:short:w-full lg:landscape:short:w-auto"
+            className={`${buttonClassName('primary')} w-full shrink-0 bg-scaps-canvas md:w-auto landscape:short:w-full lg:landscape:short:w-auto`}
           >
             Ver catálogo
           </Link>

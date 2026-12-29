@@ -273,7 +273,7 @@ El front está ordenado por tema, como la API. Adentro de `apps/web/src`:
 ```
 src/
 ├─ components/
-│  ├─ ui/        piezas sin tema: campos, avisos, diálogos
+│  ├─ ui/        piezas sin tema: botones, campos, avisos, diálogos
 │  ├─ icons/
 │  ├─ layout/    navbar, footer y barra en movimiento
 │  ├─ auth/      ingreso y rutas protegidas

@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { buttonClassName } from './button';
+import Spinner from './Spinner';
 
 type Props = {
   loading: boolean;
@@ -11,16 +13,10 @@ type Props = {
   children: ReactNode;
 };
 
-// Los colores van por separado: con los dos juegos en la misma lista, cuál gana depende del CSS.
-const enabledClassName = 'border-scaps-border-primary text-scaps-text-on-primary hover:bg-scaps-card-highlight';
-const filledClassName =
-  'border-scaps-edit bg-scaps-edit text-scaps-page hover:border-scaps-edit/85 hover:bg-scaps-edit/85';
-const disabledClassName = 'cursor-not-allowed border-scaps-border text-scaps-text-annotation';
-
 /** Botón de envío de un formulario que espera a la API. */
 export default function SubmitButton({loading, loadingLabel, disabled = false, filled = false, children}: Props) {
   const off = disabled && !loading;
-  const colorClassName = off ? disabledClassName : filled ? filledClassName : enabledClassName;
+  const tone = off ? 'off' : filled ? 'edit' : 'primary';
 
   return (
     // aria-disabled y no disabled: un botón deshabilitado suelta el foco.
@@ -28,14 +24,9 @@ export default function SubmitButton({loading, loadingLabel, disabled = false, f
     <button
       type="submit"
       aria-disabled={loading || disabled}
-      className={`flex h-12 items-center justify-center gap-2 rounded-scaps border px-6 text-sm font-medium transition-colors ${colorClassName} ${loading ? 'cursor-progress' : ''}`}
+      className={`${buttonClassName(tone)} gap-2 ${loading ? 'cursor-progress' : off ? 'cursor-not-allowed' : ''}`}
     >
-      {loading && (
-        <span
-          aria-hidden="true"
-          className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current/30 border-t-current motion-reduce:animate-none"
-        />
-      )}
+      {loading && <Spinner />}
       {loading ? loadingLabel : children}
     </button>
   );

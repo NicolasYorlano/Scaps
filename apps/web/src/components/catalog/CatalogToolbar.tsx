@@ -1,7 +1,11 @@
 import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import Checkbox from '@/components/ui/Checkbox';
+import ChevronIcon from '@/components/icons/ChevronIcon';
+import SearchInput from '@/components/ui/SearchInput';
+import { fieldLabelClassName, textLinkClassName } from '@/components/ui/text-styles';
+import { formatThousands } from '@/lib/format';
 import { focusField, isTouchScreen } from '@/lib/forms';
-import {SEARCH_MAX_LENGTH, SORT_OPTIONS, cleanPrice, countPanelFilters, formatThousands, hasActiveFilters, isRangeInvalid, type CatalogFilters, type CatalogSort} from '@/lib/catalog/catalog-filters';
+import {SEARCH_MAX_LENGTH, SORT_OPTIONS, cleanPrice, countPanelFilters, hasActiveFilters, isRangeInvalid, type CatalogFilters, type CatalogSort} from '@/lib/catalog/catalog-filters';
 
 const SEARCH_ID = 'catalog-search';
 const SORT_ID = 'catalog-sort';
@@ -199,34 +203,16 @@ export default function CatalogToolbar({ filters, onApply, onClear, onFocusResul
 
         {/* role="search" acá y no en el form: el título de la pantalla queda afuera. */}
         <div role="search" className="flex min-w-0 flex-col gap-3 md:flex-1 md:flex-row md:items-center md:justify-end">
-          <div className="relative w-full min-w-0 md:max-w-92 md:flex-1">
-            {/* Sin la "×" nativa: borraría el texto sin aplicar la búsqueda. */}
-            <input
-              id={SEARCH_ID}
-              type="search"
-              enterKeyHint="search"
-              autoComplete="off"
-              aria-label="Buscar en el catálogo"
-              placeholder="Buscar gorras…"
-              maxLength={SEARCH_MAX_LENGTH}
-              value={current.q}
-              onChange={(e) => update({ q: e.target.value })}
-              className={`h-11 w-full min-w-0 rounded-scaps border border-scaps-border-input bg-scaps-sunken pl-3.5 ${current.q ? 'pr-11' : 'pr-3.5'} ${fieldTextClassName} text-scaps-text placeholder:text-scaps-text-muted [&::-webkit-search-cancel-button]:appearance-none`}
-            />
-            {/* La "×" propia borra y aplica. */}
-            {current.q !== '' && (
-              <button
-                type="button"
-                aria-label="Borrar la búsqueda"
-                onClick={clearSearch}
-                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-scaps text-scaps-text-muted transition-colors hover:text-scaps-text"
-              >
-                <svg aria-hidden="true" viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current stroke-[1.5]">
-                  <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" strokeLinecap="round" />
-                </svg>
-              </button>
-            )}
-          </div>
+          <SearchInput
+            id={SEARCH_ID}
+            label="Buscar en el catálogo"
+            placeholder="Buscar gorras…"
+            maxLength={SEARCH_MAX_LENGTH}
+            value={current.q}
+            onChange={(q) => update({ q })}
+            onClear={clearSearch}
+            className="w-full md:max-w-92"
+          />
 
           <div className="flex items-center gap-3">
             <div className={`${boxClassName} relative min-w-0 flex-1 border-scaps-border-input md:flex-none`}>
@@ -252,13 +238,7 @@ export default function CatalogToolbar({ filters, onApply, onClear, onFocusResul
                   </option>
                 ))}
               </select>
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 12 12"
-                className="pointer-events-none absolute right-3.5 h-3 w-3 fill-none stroke-scaps-text-muted stroke-[1.5]"
-              >
-                <path d="M2.5 4.5L6 8l3.5-3.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <ChevronIcon className="pointer-events-none absolute right-3.5 size-3 text-scaps-text-muted" />
             </div>
 
             <button
@@ -287,10 +267,7 @@ export default function CatalogToolbar({ filters, onApply, onClear, onFocusResul
         // Entre md y lg todo va más apretado: es lo que deja la barra en una sola fila.
         className={`${open ? 'flex' : 'hidden'} mt-3 flex-col gap-3 rounded-scaps border border-scaps-border bg-scaps-card p-3 md:mt-6 md:flex md:flex-row lg:mt-4 md:flex-wrap md:items-center md:px-4 md:max-lg:gap-2 md:max-lg:px-3`}
       >
-        <span
-          aria-hidden="true"
-          className="hidden text-xs font-medium tracking-[0.06em] text-scaps-text-muted uppercase lg:block"
-        >
+        <span aria-hidden="true" className={`hidden lg:block ${fieldLabelClassName}`}>
           Filtros
         </span>
         <PriceField
@@ -326,7 +303,7 @@ export default function CatalogToolbar({ filters, onApply, onClear, onFocusResul
             <button
               type="button"
               onClick={clear}
-              className="h-12 shrink-0 px-2 text-sm text-scaps-text underline underline-offset-4 hover:text-scaps-text-secondary md:h-11"
+              className={`h-12 shrink-0 px-2 text-sm md:h-11 ${textLinkClassName}`}
             >
               Limpiar<span className="md:max-lg:sr-only"> filtros</span>
             </button>

@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import AlertIcon from '@/components/icons/AlertIcon';
 import GrowingTextarea from '@/components/ui/GrowingTextarea';
 import TextField from '@/components/ui/TextField';
-import { formatPrice, formatPriceInput, parsePriceInput } from '@/lib/format-price';
+import { fieldLabelClassName } from '@/components/ui/text-styles';
+import { formatPrice, formatPriceInput, parsePriceInput } from '@/lib/format';
 import {MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH, PRODUCT_FIELD_IDS, changedFields, countCharacters, parseStockInput, stockSummary, validateProductFields, type ProductField, type ProductFieldsInput, type ProductFieldsValues} from '@/lib/panel/product-fields';
 
 type Props = {
@@ -78,10 +79,7 @@ export default function ProductFields({ value, onChange, submitAttempted, saved,
 
       {/* TextField solo arma un <input>: la descripción es un <textarea> con las mismas clases. */}
       <div className="flex flex-col gap-1.5">
-        <label
-          htmlFor={PRODUCT_FIELD_IDS.descripcion}
-          className="text-xs font-medium uppercase tracking-[0.06em] text-scaps-text-muted"
-        >
+        <label htmlFor={PRODUCT_FIELD_IDS.descripcion} className={fieldLabelClassName}>
           Descripción
         </label>
         <GrowingTextarea

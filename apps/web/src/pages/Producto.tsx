@@ -1,18 +1,22 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {Link, NavigationType, useLocation, useNavigationType, useParams} from 'react-router';
+import { buttonClassName } from '@/components/ui/button';
 import CubeIcon from '@/components/icons/CubeIcon';
 import ErrorBoundary from '@/components/ui/ErrorBoundary';
 import PhotoLightbox from '@/components/product/PhotoLightbox';
 import ProductImage from '@/components/product/ProductImage';
 import PurchaseBlock from '@/components/cart/PurchaseBlock';
 import RelatedProducts from '@/components/catalog/RelatedProducts';
+import Spinner from '@/components/ui/Spinner';
+import { actionLinkClassName } from '@/components/ui/text-styles';
 import { useApiQuery } from '@/hooks/useApi';
 import { useCartRefresh } from '@/hooks/cart/useCartRefresh';
+import { usePageTitle } from '@/hooks/usePageTitle';
 import { useRotateHint } from '@/hooks/viewer/useRotateHint';
 import { useSwipe } from '@/hooks/product/useSwipe';
 import { catalogPath } from '@/lib/catalog/catalog-return';
 import { focusField } from '@/lib/forms';
-import { formatPrice } from '@/lib/format-price';
+import { formatPrice } from '@/lib/format';
 import { supportsWebGL } from '@/lib/webgl';
 import type { ProductDetail } from '@/types/product';
 
@@ -79,10 +83,6 @@ const thumbFadeClassName =
 // En fila entran cinco justas en cualquier celular; con más, la tira scrollea.
 const thumbClassName =
   'w-[calc((100%-3rem)/5)] max-w-16 shrink-0 xl:w-full xl:max-w-none';
-
-// -my-3 py-3: 44 px de área táctil sin mover el texto, como el enlace del pie.
-const backLinkClassName =
-  '-my-3 py-3 text-sm font-medium text-scaps-text underline underline-offset-4 hover:text-scaps-text-secondary';
 
 // Las fotos de un producto del seed.
 const SKELETON_THUMBS = 5;
@@ -318,7 +318,7 @@ function Gallery({ product }: { product: ProductDetail }) {
               aria-hidden="true"
               className={`${overlayNoteClassName} flex items-center gap-2`}
             >
-              <span className="h-3 w-3 animate-spin rounded-full border-2 border-current/30 border-t-current motion-reduce:animate-none" />
+              <Spinner className="size-3" />
               Cargando 3D…
               {progress !== null && (
                 <span className="tabular-nums">{progress} %</span>
@@ -505,12 +505,7 @@ export default function Producto() {
       : failed
         ? 'No pudimos cargar el producto'
         : 'Cargando producto…');
-  useEffect(() => {
-    document.title = `${heading} | Scaps`;
-    return () => {
-      document.title = 'Scaps';
-    };
-  }, [heading]);
+  usePageTitle(heading);
 
   return (
     <main
@@ -533,7 +528,7 @@ export default function Producto() {
           <p className="text-sm text-scaps-text-secondary">
             El producto que buscás no existe o ya no está disponible.
           </p>
-          <Link to={catalog} className={backLinkClassName}>
+          <Link to={catalog} className={`text-sm ${actionLinkClassName}`}>
             Volver al catálogo
           </Link>
         </>
@@ -552,11 +547,11 @@ export default function Producto() {
               reload();
               focusField('contenido', { preventScroll: true });
             }}
-            className="h-12 rounded-scaps border border-scaps-border-primary px-6 text-sm font-medium text-scaps-text-on-primary transition-colors hover:bg-scaps-card-highlight"
+            className={buttonClassName('primary')}
           >
             Reintentar
           </button>
-          <Link to={catalog} className={backLinkClassName}>
+          <Link to={catalog} className={`text-sm ${actionLinkClassName}`}>
             Volver al catálogo
           </Link>
         </>

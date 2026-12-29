@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { textLinkClassName } from '@/components/ui/text-styles';
 
 // Atribuciones que exige la licencia CC BY, tal cual docs/glb/Creditos_Modelos_3D_Scaps.pdf.
 // Si se suma un modelo, se actualizan el PDF, esta lista y el README.
@@ -37,12 +38,7 @@ function ExternalLink({
   children: ReactNode;
 }) {
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className="text-scaps-text underline underline-offset-4 hover:text-scaps-text-secondary"
-    >
+    <a href={href} target="_blank" rel="noreferrer" className={textLinkClassName}>
       {children}
     </a>
   );
