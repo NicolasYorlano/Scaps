@@ -106,3 +106,10 @@ export function takeEdited(): string | null {
   editedId = null;
   return id;
 }
+
+// Los comparten la pantalla y el hook que lleva el foco (useRowFocus).
+export const LIST_TITLE_ID = 'panel-title';
+
+export function rowLinkId(id: string): string {
+  return `panel-row-${id}`;
+}
