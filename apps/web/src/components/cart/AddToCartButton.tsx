@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import AlertIcon from '@/components/icons/AlertIcon';
+import Spinner from '@/components/ui/Spinner';
 import { api, ApiError, sentence, toApiError } from '@/lib/api';
 import { findCartItem, getAvailableToAdd } from '@/lib/cart/cart';
 import { cartSettled, useCartStatus, useCartStore } from '@/stores/cart-store';
@@ -166,12 +167,7 @@ export default function AddToCartButton({ product, stock, soldOutId, onStockLear
         onClick={() => void handleClick()}
         className={`${baseClassName} ${stateClassName}`}
       >
-        {adding && (
-          <span
-            aria-hidden="true"
-            className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current/30 border-t-current motion-reduce:animate-none"
-          />
-        )}
+        {adding && <Spinner />}
         {feedback?.kind === 'added' && (
           <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current stroke-[1.5]">
             <path d="M3.5 8.5l3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />

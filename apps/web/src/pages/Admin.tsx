@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import AdminListToolbar from '@/components/panel/list/AdminListToolbar';
+import { buttonClassName } from '@/components/ui/button';
+import FeatureBadge from '@/components/panel/FeatureBadge';
 import LineNotice from '@/components/ui/LineNotice';
 import { menuItemClassName } from '@/components/ui/PopoverMenu';
 import PencilIcon from '@/components/icons/PencilIcon';
@@ -13,7 +15,7 @@ import { usePanelPage } from '@/hooks/panel/usePanelPage';
 import { useTabReturn } from '@/hooks/useTabReturn';
 import {adminListHref, adminListState, countApiPath, listApiPath, parseAdminList, takeEdited, type AdminList, type ListTab} from '@/lib/panel/admin-list';
 import { sentence } from '@/lib/api';
-import { formatPrice } from '@/lib/format-price';
+import { formatPrice } from '@/lib/format';
 import { focusField } from '@/lib/forms';
 import { LOW_STOCK_THRESHOLD } from '@/lib/catalog/low-stock';
 import { reactivateProduct } from '@/lib/panel/product-actions';
@@ -29,12 +31,6 @@ const pageClassName = 'flex flex-1 flex-col bg-scaps-canvas px-6 py-6 md:py-7 lg
 // Centrada, con el mismo ancho que el carrito.
 const contentClassName = 'mx-auto flex w-full max-w-311 flex-1 flex-col';
 
-const buttonClassName =
-  'flex h-11 items-center justify-center rounded-scaps border px-5 text-sm font-medium whitespace-nowrap transition-colors';
-// Lleno: es lo principal de la pantalla. En verde, como todo lo que carga o cambia un producto.
-const primaryButtonClassName = `${buttonClassName} border-scaps-edit bg-scaps-edit text-scaps-page hover:border-scaps-edit/85 hover:bg-scaps-edit/85`;
-const secondaryButtonClassName = `${buttonClassName} border-scaps-border-input text-scaps-text-secondary hover:border-scaps-border-primary hover:bg-scaps-card-highlight hover:text-scaps-text-on-primary`;
-
 // Desde md, una tabla; antes, los mismos renglones con el precio y el stock debajo del nombre.
 // Cada fila es su propia grilla: con anchos fijos, las columnas coinciden entre sí y con el encabezado.
 const columnsClassName =
@@ -45,9 +41,6 @@ const rowClassName = `grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center g
 
 // Más aire que entre las otras columnas: el stock termina a su derecha y este empieza a su izquierda.
 const statusClassName = 'pl-3 xl:pl-8';
-
-const badgeClassName =
-  'rounded-full border border-scaps-page/15 bg-scaps-feature px-2 py-0.5 text-[11px] leading-4 font-medium tracking-wider whitespace-nowrap text-scaps-page uppercase';
 
 type ProductPage = Paginated<ProductDetail>;
 
@@ -101,7 +94,7 @@ function ProductRow({ product, search, onAction }: RowProps) {
           <h2 className={`line-clamp-2 min-w-0 text-[0.9375rem] leading-5 font-medium wrap-break-word ${textClassName}`}>
             {nombre}
           </h2>
-          {product.destacado && <span className={`mb-0.5 ${badgeClassName}`}>Destacado</span>}
+          {product.destacado && <FeatureBadge className="mb-0.5">Destacado</FeatureBadge>}
         </div>
         <p className="truncate text-xs leading-4.5 text-scaps-text-muted">{slug}</p>
         <div className="mt-0.5 overflow-hidden md:hidden">
@@ -208,7 +201,7 @@ function PageHeader({ children }: { children?: ReactNode }) {
 
 function NewProductLink({ search }: { search: string }) {
   return (
-    <Link to={NEW_PRODUCT_PATH} state={adminListState(search)} className={primaryButtonClassName}>
+    <Link to={NEW_PRODUCT_PATH} state={adminListState(search)} className={buttonClassName('edit', 'sm')}>
       Nuevo<span className="max-sm:sr-only">&nbsp;producto</span>
     </Link>
   );
@@ -368,7 +361,7 @@ export default function Admin() {
 
   const label = page && !outOfRange ? pageLabel(page.meta, page.data.length) : '';
   const featuredSoldOut = featured.data?.stock === 0 ? featured.data : null;
-  const pageLinkClassName = `${secondaryButtonClassName} max-sm:flex-1`;
+  const pageLinkClassName = `${buttonClassName('secondary', 'sm')} max-sm:flex-1`;
 
   if (noProducts) {
     return (
@@ -376,7 +369,7 @@ export default function Admin() {
         <div className={contentClassName}>
           <PageHeader />
           <ListMessage title="Todavía no hay productos" text="Cargá el primero para que aparezca en la tienda.">
-            <Link to={NEW_PRODUCT_PATH} className={primaryButtonClassName}>
+            <Link to={NEW_PRODUCT_PATH} className={buttonClassName('edit', 'sm')}>
               Nuevo producto
             </Link>
           </ListMessage>
@@ -425,7 +418,7 @@ export default function Admin() {
 
         {products.error ? (
           <ListMessage title="No pudimos cargar los productos" text={sentence(products.error.message)} alert>
-            <button type="button" onClick={retry} className={secondaryButtonClassName}>
+            <button type="button" onClick={retry} className={buttonClassName('secondary', 'sm')}>
               Reintentar
             </button>
           </ListMessage>
@@ -434,14 +427,14 @@ export default function Admin() {
         ) : rows.length === 0 ? (
           list.q !== '' ? (
             <ListMessage title={`No encontramos “${list.q}”`} text={list.tab === 'todos' ? undefined : 'Puede estar en otra pestaña.'}>
-              <button type="button" onClick={() => change({ ...list, q: '', page: 1 })} className={secondaryButtonClassName}>
+              <button type="button" onClick={() => change({ ...list, q: '', page: 1 })} className={buttonClassName('secondary', 'sm')}>
                 Borrar la búsqueda
               </button>
             </ListMessage>
           ) : (
             list.tab !== 'todos' && (
               <ListMessage {...EMPTY_TAB[list.tab]}>
-                <Link to={adminListHref({ ...list, tab: 'todos', page: 1 })} className={secondaryButtonClassName}>
+                <Link to={adminListHref({ ...list, tab: 'todos', page: 1 })} className={buttonClassName('secondary', 'sm')}>
                   Ver todos
                 </Link>
               </ListMessage>
@@ -477,7 +470,7 @@ export default function Admin() {
                       Anterior
                     </Link>
                   ) : (
-                    <span aria-disabled="true" className={`${buttonClassName} border-scaps-border text-scaps-text-annotation max-sm:flex-1`}>
+                    <span aria-disabled="true" className={`${buttonClassName('off', 'sm')} max-sm:flex-1`}>
                       Anterior
                     </span>
                   )}
@@ -486,7 +479,7 @@ export default function Admin() {
                       Siguiente
                     </Link>
                   ) : (
-                    <span aria-disabled="true" className={`${buttonClassName} border-scaps-border text-scaps-text-annotation max-sm:flex-1`}>
+                    <span aria-disabled="true" className={`${buttonClassName('off', 'sm')} max-sm:flex-1`}>
                       Siguiente
                     </span>
                   )}

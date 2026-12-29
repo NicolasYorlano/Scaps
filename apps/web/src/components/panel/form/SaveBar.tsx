@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import AlertIcon from '@/components/icons/AlertIcon';
+import { buttonClassName, buttonShapeClassName } from '@/components/ui/button';
+import Spinner from '@/components/ui/Spinner';
 
 type Props = {
   /** El botón principal recibe el foco mientras se guarda. */
@@ -17,14 +19,8 @@ type Props = {
   secondary: { label: string; danger?: boolean; onClick: () => void };
 };
 
-const buttonClassName =
-  'flex h-11 items-center justify-center gap-2 rounded-scaps border px-5 text-sm font-medium whitespace-nowrap transition-colors';
-
-// Los colores del segundo botón van por separado: con dos juegos en la misma lista, cuál gana depende del CSS.
-const cancelClassName =
-  'border-scaps-border-input text-scaps-text-secondary hover:border-scaps-border-primary hover:bg-scaps-card hover:text-scaps-text-on-primary';
-const dangerClassName = 'border-scaps-danger/70 text-scaps-danger hover:border-scaps-danger hover:bg-scaps-danger/10';
-const offClassName = 'cursor-not-allowed border-scaps-border text-scaps-text-annotation';
+// Con colores propios: la barra ya tiene el fondo del hover de los otros botones.
+const cancelClassName = `${buttonShapeClassName('sm')} border-scaps-border-input text-scaps-text-secondary hover:border-scaps-border-primary hover:bg-scaps-card hover:text-scaps-text-on-primary`;
 
 function Bar({ saveId, saveLabel, savingLabel, status, progress, problem, secondary }: Props) {
   const barRef = useRef<HTMLDivElement>(null);
@@ -78,7 +74,7 @@ function Bar({ saveId, saveLabel, savingLabel, status, progress, problem, second
             onClick={() => {
               if (!saving) secondary.onClick();
             }}
-            className={`${buttonClassName} ${saving ? offClassName : secondary.danger ? dangerClassName : cancelClassName}`}
+            className={saving ? `${buttonClassName('off', 'sm')} cursor-not-allowed` : secondary.danger ? buttonClassName('danger', 'sm') : cancelClassName}
           >
             {secondary.label}
           </button>
@@ -86,14 +82,9 @@ function Bar({ saveId, saveLabel, savingLabel, status, progress, problem, second
             id={saveId}
             type="submit"
             aria-disabled={saving}
-            className={`${buttonClassName} min-w-38 border-scaps-edit bg-scaps-edit text-scaps-page hover:border-scaps-edit/85 hover:bg-scaps-edit/85 max-sm:flex-1 ${saving ? 'cursor-progress' : ''}`}
+            className={`${buttonClassName('edit', 'sm')} min-w-38 gap-2 max-sm:flex-1 ${saving ? 'cursor-progress' : ''}`}
           >
-            {saving && (
-              <span
-                aria-hidden="true"
-                className="size-3.5 animate-spin rounded-full border-2 border-current/30 border-t-current motion-reduce:animate-none"
-              />
-            )}
+            {saving && <Spinner />}
             {saving ? savingLabel : saveLabel}
           </button>
         </div>

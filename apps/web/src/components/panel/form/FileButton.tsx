@@ -1,4 +1,5 @@
 import { useRef, type ChangeEvent, type ReactNode } from 'react';
+import { buttonClassName } from '@/components/ui/button';
 
 type Props = {
   id: string;
@@ -35,7 +36,7 @@ export default function FileButton({id, accept, multiple = false, onFiles, off =
         onClick={() => {
           if (!off) inputRef.current?.click();
         }}
-        className={`flex h-11 items-center justify-center rounded-scaps border px-4 text-sm font-medium whitespace-nowrap transition-colors ${off ? 'cursor-not-allowed border-scaps-border text-scaps-text-annotation' : 'border-scaps-edit/60 text-scaps-edit hover:border-scaps-edit hover:bg-scaps-edit/10'} ${className}`}
+        className={`${buttonClassName(off ? 'off' : 'editOutline', 'xs')} ${off ? 'cursor-not-allowed' : ''} ${className}`}
       >
         {children}
       </button>

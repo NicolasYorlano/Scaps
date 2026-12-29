@@ -1,6 +1,5 @@
 // Los campos de datos de un producto: los comparten el alta y la edición, que validan igual.
-import { formatThousands } from '@/lib/catalog/catalog-filters';
-import { formatPriceInput, parsePriceInput } from '@/lib/format-price';
+import { formatPriceInput, formatThousands, parsePriceInput } from '@/lib/format';
 
 // El tope del contrato.
 const MAX_STOCK = 1_000_000;

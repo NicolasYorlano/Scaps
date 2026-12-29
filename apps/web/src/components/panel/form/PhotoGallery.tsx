@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import ArrowIcon from '@/components/icons/ArrowIcon';
+import { buttonClassName } from '@/components/ui/button';
+import DropOverlay from './DropOverlay';
+import FeatureBadge from '@/components/panel/FeatureBadge';
 import FileButton from './FileButton';
 import GrowingTextarea from '@/components/ui/GrowingTextarea';
 import ImageIcon from '@/components/icons/ImageIcon';
 import PanelSection from '@/components/panel/PanelSection';
 import ProductImage from '@/components/product/ProductImage';
+import { fieldLabelClassName } from '@/components/ui/text-styles';
 import TrashIcon from '@/components/icons/TrashIcon';
 import UploadLine from './UploadLine';
 import { useFileDrop } from '@/hooks/panel/useFileDrop';
@@ -26,9 +30,6 @@ const actionsClassName =
 const actionClassName =
   'flex h-11 items-center justify-center gap-2 rounded-scaps border border-transparent text-sm font-medium whitespace-nowrap transition-colors sm:h-10';
 const neutralActionClassName = `${actionClassName} text-scaps-text-secondary enabled:hover:border-scaps-border-input enabled:hover:text-scaps-text aria-disabled:cursor-not-allowed aria-disabled:text-scaps-border-input aria-disabled:hover:border-transparent aria-disabled:hover:text-scaps-border-input`;
-
-const badgeClassName =
-  'pointer-events-none absolute top-1.5 left-1.5 rounded-full border border-scaps-page/15 bg-scaps-feature px-2 py-0.5 text-[11px] leading-4 font-medium tracking-wider whitespace-nowrap text-scaps-page uppercase';
 
 function removeId({ key }: Photo) {
   return `photo-remove-${key}`;
@@ -88,11 +89,11 @@ function PhotoRow({photo, position, total, cover, productName, textError, upload
     <li className={rowClassName}>
       <div className="relative sm:row-span-2">
         <ProductImage image={{ url: photo.preview, alt: '' }} aspect="square" decorative />
-        {cover && <span className={badgeClassName}>Portada</span>}
+        {cover && <FeatureBadge className="pointer-events-none absolute top-1.5 left-1.5">Portada</FeatureBadge>}
       </div>
 
       <div className="col-span-2 row-start-2 flex min-w-0 flex-col gap-1.5 sm:col-span-1 sm:col-start-2 sm:row-start-1">
-        <label htmlFor={id} className="text-xs font-medium tracking-[0.06em] text-scaps-text-muted uppercase">
+        <label htmlFor={id} className={fieldLabelClassName}>
           Qué se ve en la foto {position}
         </label>
         <GrowingTextarea
@@ -352,7 +353,7 @@ export default function PhotoGallery({ gallery, onChange, productName, submitAtt
                       setNews('La foto queda');
                       focusAfter.current = removeId(photo);
                     }}
-                    className="h-11 shrink-0 rounded-scaps border border-scaps-border-input px-4 text-sm font-medium whitespace-nowrap text-scaps-text-secondary transition-colors enabled:hover:border-scaps-border-primary enabled:hover:bg-scaps-card-highlight enabled:hover:text-scaps-text-on-primary"
+                    className={`${buttonClassName('secondary', 'xs')} shrink-0`}
                   >
                     Deshacer<span className="sr-only">: no borrar la foto</span>
                   </button>
@@ -362,11 +363,7 @@ export default function PhotoGallery({ gallery, onChange, productName, submitAtt
           )}
         </ol>
 
-        {drop.over && (
-          <div className="pointer-events-none absolute -inset-2 flex items-center justify-center rounded-scaps border-2 border-dashed border-scaps-edit bg-scaps-card/85 sm:-inset-3">
-            <p className="rounded-full bg-scaps-card-highlight px-5 py-2.5 text-base font-medium text-scaps-text">Soltá las fotos acá</p>
-          </div>
-        )}
+        {drop.over && <DropOverlay>Soltá las fotos acá</DropOverlay>}
       </div>
 
       <p role="status" className="sr-only">

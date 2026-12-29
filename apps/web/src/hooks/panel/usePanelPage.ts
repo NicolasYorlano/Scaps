@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent } from 'react';
 import { NavigationType, useLocation, useNavigationType } from 'react-router';
+import { usePageTitle } from '@/hooks/usePageTitle';
 import { focusField } from '@/lib/forms';
 
 /** Lo que hace cada pantalla del panel al abrirse: el título de la pestaña, arriba de todo y el foco en el contenido. */
@@ -19,10 +20,5 @@ export function usePanelPage(title: string): void {
     onOpen();
   }, [pathname]);
 
-  useEffect(() => {
-    document.title = `${title} | Scaps`;
-    return () => {
-      document.title = 'Scaps';
-    };
-  }, [title]);
+  usePageTitle(title);
 }

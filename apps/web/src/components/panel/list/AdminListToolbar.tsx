@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import ChevronIcon from '@/components/icons/ChevronIcon';
+import SearchInput from '@/components/ui/SearchInput';
 import {LIST_TABS, adminListHref, type AdminList, type ListTab} from '@/lib/panel/admin-list';
 import {SEARCH_MAX_LENGTH, SORT_OPTIONS, type CatalogSort} from '@/lib/catalog/catalog-filters';
 import { focusField } from '@/lib/forms';
@@ -8,10 +10,6 @@ const SEARCH_ID = 'panel-search';
 const SORT_ID = 'panel-sort';
 // Lo que se espera desde la última tecla antes de buscar.
 const SEARCH_DELAY_MS = 300;
-
-// 16 px en el celular: con menos, iOS acerca la página al enfocar el campo.
-const fieldClassName =
-  'h-11 w-full min-w-0 rounded-scaps border border-scaps-border-input bg-scaps-sunken text-base text-scaps-text md:text-sm';
 
 type Props = {
   /** Lo que se está viendo: sale de la URL. */
@@ -84,33 +82,16 @@ export default function AdminListToolbar({ list, counts, onChange }: Props) {
       </nav>
 
       <div role="search" className="flex min-w-0 flex-col gap-3 md:flex-1 md:flex-row md:justify-end">
-        <div className="relative min-w-0 md:max-w-72 md:flex-1">
-          {/* Sin la "×" nativa: la propia se ve igual en todos los navegadores. */}
-          <input
-            id={SEARCH_ID}
-            type="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            aria-label="Buscar por nombre"
-            placeholder="Buscar por nombre"
-            maxLength={SEARCH_MAX_LENGTH}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            className={`${fieldClassName} pl-3.5 placeholder:text-scaps-text-muted ${text ? 'pr-11' : 'pr-3.5'} [&::-webkit-search-cancel-button]:appearance-none`}
-          />
-          {text !== '' && (
-            <button
-              type="button"
-              aria-label="Borrar la búsqueda"
-              onClick={clear}
-              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-scaps text-scaps-text-muted transition-colors hover:text-scaps-text"
-            >
-              <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3 fill-none stroke-current stroke-[1.5]">
-                <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" strokeLinecap="round" />
-              </svg>
-            </button>
-          )}
-        </div>
+        <SearchInput
+          id={SEARCH_ID}
+          label="Buscar por nombre"
+          placeholder="Buscar por nombre"
+          maxLength={SEARCH_MAX_LENGTH}
+          value={text}
+          onChange={setText}
+          onClear={clear}
+          className="md:max-w-72"
+        />
 
         <div className="relative">
           <label htmlFor={SORT_ID} className="sr-only">
@@ -120,7 +101,8 @@ export default function AdminListToolbar({ list, counts, onChange }: Props) {
             id={SORT_ID}
             value={list.sort}
             onChange={(e) => onChange({ ...list, sort: e.target.value as CatalogSort, page: 1 }, { replace: true })}
-            className={`${fieldClassName} cursor-pointer appearance-none truncate pr-9 pl-3.5`}
+            // 16 px en el celular: con menos, iOS acerca la página al enfocar el campo.
+            className="h-11 w-full min-w-0 cursor-pointer appearance-none truncate rounded-scaps border border-scaps-border-input bg-scaps-sunken pr-9 pl-3.5 text-base text-scaps-text md:text-sm"
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -128,13 +110,7 @@ export default function AdminListToolbar({ list, counts, onChange }: Props) {
               </option>
             ))}
           </select>
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 12 12"
-            className="pointer-events-none absolute top-4 right-3.5 size-3 fill-none stroke-scaps-text-muted stroke-[1.5]"
-          >
-            <path d="M2.5 4.5L6 8l3.5-3.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <ChevronIcon className="pointer-events-none absolute top-4 right-3.5 size-3 text-scaps-text-muted" />
         </div>
       </div>
     </div>

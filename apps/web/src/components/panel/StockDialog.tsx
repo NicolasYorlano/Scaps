@@ -1,12 +1,14 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type SyntheticEvent } from 'react';
-import {dialogActionsClassName, dialogButtonClassName, dialogCancelClassName, dialogClassName, dialogTitleClassName} from '@/components/ui/ConfirmDialog';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { buttonClassName } from '@/components/ui/button';
+import Dialog, { DialogActions } from '@/components/ui/Dialog';
 import FormAlert from '@/components/ui/FormAlert';
 import ProductSummary from './ProductSummary';
 import SubmitButton from '@/components/ui/SubmitButton';
+import { fieldLabelClassName } from '@/components/ui/text-styles';
 import { useApiQuery } from '@/hooks/useApi';
 import { api, toApiError } from '@/lib/api';
-import { formatThousands } from '@/lib/catalog/catalog-filters';
-import { focusField, isTouchScreen } from '@/lib/forms';
+import { formatThousands } from '@/lib/format';
+import { focusField } from '@/lib/forms';
 import { parseStockInput, stockSummary } from '@/lib/panel/product-fields';
 import type { ProductDetail } from '@/types/product';
 
@@ -44,12 +46,6 @@ export default function StockDialog({ product, onSave, onClose }: Props) {
   const parsed = parseStockInput(value);
   const fieldError = submitAttempted ? parsed.error : null;
   const unchanged = parsed.value === current;
-
-  useEffect(() => {
-    dialogRef.current?.showModal();
-    // En el celular, el teclado taparía el diálogo apenas aparece.
-    focusField(isTouchScreen() ? titleId : fieldId);
-  }, [titleId, fieldId]);
 
   // Con el número ya elegido, escribir lo reemplaza.
   useEffect(() => {
@@ -96,27 +92,8 @@ export default function StockDialog({ product, onSave, onClose }: Props) {
     }
   }
 
-  // Mientras guarda, Esc no cierra: las dos trabas de ConfirmDialog.
-  function handleCancel(event: SyntheticEvent) {
-    if (saving) event.preventDefault();
-  }
-
-  function handleKeyDown(event: KeyboardEvent) {
-    if (saving && event.key === 'Escape') event.preventDefault();
-  }
-
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      onCancel={handleCancel}
-      onKeyDown={handleKeyDown}
-      onClose={onClose}
-      className={dialogClassName}
-    >
-      <h2 id={titleId} tabIndex={-1} className={`${dialogTitleClassName} outline-none`}>
-        Cambiar stock
-      </h2>
+    <Dialog ref={dialogRef} open title="Cambiar stock" titleId={titleId} fieldId={fieldId} locked={saving} onClose={onClose}>
       <div className="mt-4">
         {/* Sin el stock: el del listado puede ser viejo, y el de ahora va debajo del campo. */}
         <ProductSummary product={product} showStock={false} />
@@ -126,13 +103,13 @@ export default function StockDialog({ product, onSave, onClose }: Props) {
         {loadError ? (
           <div className="mt-5 flex flex-col items-start gap-3">
             <FormAlert messages={loadError.messages} />
-            <button type="button" onClick={retry} className={`${dialogButtonClassName} ${dialogCancelClassName}`}>
+            <button type="button" onClick={retry} className={buttonClassName('secondary')}>
               Reintentar
             </button>
           </div>
         ) : (
           <div className="mt-5 flex flex-col gap-1.5">
-            <label htmlFor={fieldId} className="text-xs font-medium tracking-[0.06em] text-scaps-text-muted uppercase">
+            <label htmlFor={fieldId} className={fieldLabelClassName}>
               Unidades en total
             </label>
             <div className="flex flex-wrap gap-2">
@@ -179,22 +156,12 @@ export default function StockDialog({ product, onSave, onClose }: Props) {
           </div>
         )}
 
-        <div className={dialogActionsClassName}>
-          <button
-            type="button"
-            aria-disabled={saving}
-            onClick={() => {
-              if (!saving) dialogRef.current?.close();
-            }}
-            className={`${dialogButtonClassName} ${dialogCancelClassName}`}
-          >
-            Cancelar
-          </button>
+        <DialogActions locked={saving} onCancel={() => dialogRef.current?.close()}>
           <SubmitButton filled loading={saving} loadingLabel="Guardando…" disabled={current === null || unchanged}>
             Guardar
           </SubmitButton>
-        </div>
+        </DialogActions>
       </form>
-    </dialog>
+    </Dialog>
   );
 }

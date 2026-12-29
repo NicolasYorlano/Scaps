@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import AlertIcon from '@/components/icons/AlertIcon';
+import CloseIcon from '@/components/icons/CloseIcon';
 import StoreLink from './StoreLink';
 import { focusField } from '@/lib/forms';
 import { useRequestStore } from '@/stores/request-store';
@@ -50,9 +51,7 @@ function ToastCard({ toast }: { toast: Toast }) {
         onClick={close}
         className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-scaps text-scaps-text-muted transition-colors hover:text-scaps-text"
       >
-        <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3 fill-none stroke-current stroke-[1.5]">
-          <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" strokeLinecap="round" />
-        </svg>
+        <CloseIcon className="size-3" />
       </button>
     </div>
   );

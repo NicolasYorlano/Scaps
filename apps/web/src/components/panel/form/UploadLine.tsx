@@ -1,5 +1,6 @@
 import AlertIcon from '@/components/icons/AlertIcon';
 import CheckIcon from '@/components/icons/CheckIcon';
+import Spinner from '@/components/ui/Spinner';
 import { formatFileSize, type CurrentUpload } from '@/lib/panel/uploads';
 
 type Props = {
@@ -15,7 +16,6 @@ type Props = {
 };
 
 const iconClassName = 'mt-[0.15em] size-[1.15em] shrink-0';
-const ringClassName = `${iconClassName} rounded-full border-2 border-current/30`;
 
 /** Un archivo elegido: su nombre y su peso y, al guardar, si le falta subir, está subiendo, subió o falló. */
 export default function UploadLine({ id, file, url, upload, label, className = '' }: Props) {
@@ -33,11 +33,12 @@ export default function UploadLine({ id, file, url, upload, label, className = '
     text = `No se pudo subir ${file.name}`;
     color = 'text-scaps-text';
   } else if (mine) {
-    icon = <span aria-hidden="true" className={`${ringClassName} animate-spin border-t-current motion-reduce:animate-none`} />;
+    icon = <Spinner className={iconClassName} />;
     text = `Subiendo ${file.name}…`;
     color = 'text-scaps-text';
   } else if (upload) {
-    icon = <span aria-hidden="true" className={ringClassName} />;
+    // El aro del spinner, quieto.
+    icon = <span aria-hidden="true" className={`${iconClassName} rounded-full border-2 border-current/30`} />;
     text = `Falta subir ${file.name}`;
   }
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import googleLogo from '@/assets/google-g.png';
+import Spinner from '@/components/ui/Spinner';
 import { goToGoogle, GOOGLE_ENABLED } from '@/lib/auth/google';
 
 // Si en este tiempo no se fue de la página (frenó la carga), se puede tocar de nuevo.
@@ -46,14 +47,7 @@ export default function GoogleButton() {
         onClick={handleClick}
         className={`flex h-12 items-center justify-center gap-2.5 rounded-scaps border border-google-border bg-google-fill px-6 text-sm font-medium text-google-text transition-colors hover:bg-scaps-card-highlight ${opening ? 'cursor-progress' : ''}`}
       >
-        {opening ? (
-          <span
-            aria-hidden="true"
-            className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current/30 border-t-current motion-reduce:animate-none"
-          />
-        ) : (
-          <img src={googleLogo} alt="" width={20} height={20} />
-        )}
+        {opening ? <Spinner /> : <img src={googleLogo} alt="" width={20} height={20} />}
         {opening ? 'Abriendo Google…' : 'Continuar con Google'}
       </button>
     </>

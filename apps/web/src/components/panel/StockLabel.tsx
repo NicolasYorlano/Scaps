@@ -1,6 +1,6 @@
 import AlertIcon from '@/components/icons/AlertIcon';
-import { formatThousands } from '@/lib/catalog/catalog-filters';
 import { LOW_STOCK_THRESHOLD } from '@/lib/catalog/low-stock';
+import { formatThousands } from '@/lib/format';
 import type { ProductDetail } from '@/types/product';
 
 type Props = {

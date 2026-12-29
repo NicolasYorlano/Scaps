@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
+import { buttonClassName } from '@/components/ui/button';
 import SessionDialog from './SessionDialog';
 import { focusField } from '@/lib/forms';
 import { hasGuestItems } from '@/lib/cart/guest-cart';
@@ -40,11 +41,7 @@ function SessionCheckFailed({ message, narrow }: { message: string; narrow: bool
         <p role="alert" className="max-w-md text-sm text-scaps-text-secondary">
           {message}
         </p>
-        <button
-          type="button"
-          onClick={retry}
-          className="flex h-12 items-center justify-center rounded-scaps border border-scaps-border-primary px-6 text-sm font-medium text-scaps-text-on-primary transition-colors hover:bg-scaps-card-highlight"
-        >
+        <button type="button" onClick={retry} className={buttonClassName('primary')}>
           Reintentar
         </button>
       </section>

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
+import { buttonClassName } from '@/components/ui/button';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import FeatureBadge from '@/components/panel/FeatureBadge';
 import ModelField from '@/components/panel/form/ModelField';
 import PanelSection from '@/components/panel/PanelSection';
 import PhotoGallery from '@/components/panel/form/PhotoGallery';
@@ -10,6 +12,7 @@ import ProductMenu, { type ProductAction } from '@/components/panel/ProductMenu'
 import {BackLink, ProductColumns, ProductFieldset, ProductFormSkeleton, contentClassName, pageClassName} from '@/components/panel/form/ProductFormLayout';
 import SaveBar from '@/components/panel/form/SaveBar';
 import StoreLink from '@/components/panel/StoreLink';
+import { fieldLabelClassName } from '@/components/ui/text-styles';
 import { useApiQuery } from '@/hooks/useApi';
 import { usePanelPage } from '@/hooks/panel/usePanelPage';
 import { useUnsavedChanges } from '@/hooks/panel/useUnsavedChanges';
@@ -28,12 +31,6 @@ import type { ProductDetail } from '@/types/product';
 
 const TITLE_ID = 'edit-title';
 const SAVE_ID = 'edit-save';
-
-const secondaryButtonClassName =
-  'h-11 justify-center rounded-scaps border border-scaps-border-input px-5 text-sm font-medium whitespace-nowrap text-scaps-text-secondary transition-colors hover:border-scaps-border-primary hover:bg-scaps-card-highlight hover:text-scaps-text-on-primary';
-const badgeClassName =
-  'rounded-full border border-scaps-page/15 bg-scaps-feature px-2 py-0.5 text-[11px] leading-4 font-medium tracking-wider whitespace-nowrap text-scaps-page uppercase';
-const termClassName = 'text-xs font-medium tracking-[0.06em] text-scaps-text-muted uppercase';
 
 // Lo que se puede cambiar, por su campo en el contrato. La barra lo nombra así y en este orden.
 const PART_NAMES = { nombre: 'nombre', descripcion: 'descripción', precio: 'precio', stock: 'stock', imagenes: 'fotos', glb_url: 'modelo 3D' };
@@ -245,13 +242,13 @@ function EditForm({ product, onSaved }: FormProps) {
             </h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-scaps-text-secondary">
               {saved.activo ? 'A la venta' : 'De baja: no se ve en la tienda'}
-              {saved.destacado && <span className={badgeClassName}>Destacado</span>}
+              {saved.destacado && <FeatureBadge>Destacado</FeatureBadge>}
             </p>
           </div>
           {/* inert: lo del menú no se cruza con un guardado en curso. */}
           <div inert={saving} className="-mr-3.5 flex shrink-0 items-center gap-1 max-md:-mt-1">
             {saved.activo && (
-              <StoreLink to={storePath} className={`max-md:hidden ${secondaryButtonClassName}`}>
+              <StoreLink to={storePath} className={`max-md:hidden ${buttonClassName('secondary', 'sm')}`}>
                 Ver en la tienda
               </StoreLink>
             )}
@@ -276,7 +273,7 @@ function EditForm({ product, onSaved }: FormProps) {
                 <PanelSection id="store-title" title="En la tienda">
                   <dl className="flex flex-col gap-4 text-sm">
                     <div className="flex flex-col gap-1">
-                      <dt className={termClassName}>Ruta</dt>
+                      <dt className={fieldLabelClassName}>Ruta</dt>
                       <dd className="min-w-0 wrap-break-word text-scaps-text">
                         {saved.activo ? (
                           <StoreLink to={storePath} className="-my-3 max-w-full py-3 underline underline-offset-4">
@@ -289,7 +286,7 @@ function EditForm({ product, onSaved }: FormProps) {
                       <dd className="text-balance text-scaps-text-muted">La ruta no cambia aunque cambies el nombre.</dd>
                     </div>
                     <div className="flex flex-col gap-1">
-                      <dt className={termClassName}>Creado</dt>
+                      <dt className={fieldLabelClassName}>Creado</dt>
                       <dd className="text-scaps-text">{dateFormat.format(new Date(saved.creado_en))}</dd>
                     </div>
                   </dl>
@@ -410,7 +407,7 @@ export default function EditarProducto() {
                 <p role="alert" className="text-sm text-scaps-text-secondary">
                   {sentence(error?.message ?? 'Volvé a intentar en un momento')}
                 </p>
-                <button type="button" onClick={retry} className={`mt-3 ${secondaryButtonClassName}`}>
+                <button type="button" onClick={retry} className={`mt-3 ${buttonClassName('secondary', 'sm')}`}>
                   Reintentar
                 </button>
               </>

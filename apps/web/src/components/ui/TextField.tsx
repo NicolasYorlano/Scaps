@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
+import { fieldLabelClassName } from './text-styles';
 
 type InputProps = Omit<
   ComponentProps<'input'>,
@@ -44,10 +45,7 @@ export default function TextField({ id, label, onChange, error, errorHelp, inval
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label
-        htmlFor={id}
-        className="text-xs font-medium uppercase tracking-[0.06em] text-scaps-text-muted"
-      >
+      <label htmlFor={id} className={fieldLabelClassName}>
         {label}
       </label>
       {symbol ? (

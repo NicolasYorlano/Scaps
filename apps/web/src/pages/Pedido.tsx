@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router';
+import { buttonClassName, buttonShapeClassName } from '@/components/ui/button';
 import LineNotice from '@/components/ui/LineNotice';
 import ProductImage from '@/components/product/ProductImage';
+import ReceiptIcon from '@/components/icons/ReceiptIcon';
 import SavedItemsNotice from '@/components/cart/SavedItemsNotice';
 import { SLOW_SERVER_MESSAGE } from '@/components/layout/SlowServerNotice';
+import Spinner from '@/components/ui/Spinner';
+import { actionLinkClassName } from '@/components/ui/text-styles';
 import { FRESH_MS, useCartRefresh } from '@/hooks/cart/useCartRefresh';
+import { usePageTitle } from '@/hooks/usePageTitle';
 import { sentence, toApiError } from '@/lib/api';
 import { isCheckoutReady } from '@/lib/cart/cart';
-import { formatPrice } from '@/lib/format-price';
+import { formatPrice } from '@/lib/format';
 import { focusField } from '@/lib/forms';
 import { useCartStatus, useCartStore } from '@/stores/cart-store';
 import { useRequestStore } from '@/stores/request-store';
@@ -33,28 +38,10 @@ const noteClassName = 'mt-6 md:short:mt-4';
 // Una debajo de la otra en el celular, a todo el ancho; desde sm, lado a lado.
 const actionsClassName = 'mt-8 flex flex-col gap-3 sm:flex-row md:short:mt-5';
 
-const primaryButtonClassName =
-  'flex h-12 items-center justify-center rounded-scaps border border-scaps-border-primary px-6 text-sm font-medium text-scaps-text-on-primary transition-colors hover:bg-scaps-card-highlight';
-const secondaryButtonClassName =
-  'flex h-12 items-center justify-center rounded-scaps border border-scaps-border-input px-6 text-sm font-medium text-scaps-text-secondary transition-colors hover:border-scaps-border-primary hover:text-scaps-text';
+const cartLinkClassName = `${buttonShapeClassName()} border-scaps-border-input text-scaps-text-secondary hover:border-scaps-border-primary hover:text-scaps-text`;
 // -my-3 py-3: 44 px de área táctil sin mover el texto, como Seguir comprando en el carrito.
-const textLinkClassName =
+const catalogLinkClassName =
   '-my-3 py-3 font-medium text-scaps-text-secondary underline underline-offset-4 hover:text-scaps-text';
-const textButtonClassName =
-  '-my-3 cursor-pointer py-3 font-medium whitespace-nowrap text-scaps-text underline underline-offset-4 hover:text-scaps-text-secondary';
-
-/** Un comprobante y no un tilde: un tilde se lee como "pago aprobado", y no hubo pago. */
-function ReceiptIcon({ className = '' }: { className?: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 16 16" className={`fill-none stroke-current stroke-[1.25] ${className}`}>
-      <path
-        d="M3.5 1.75h9v12.5l-1.5-1-1.5 1-1.5-1-1.5 1-1.5-1-1.5 1zM5.75 5h4.5M5.75 7.5h4.5M5.75 10h2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 function OrderHeader({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -216,14 +203,11 @@ export default function Pedido() {
   const busy = sending !== null;
   const done = purchase !== null;
   const order = sending ?? (ready ? cart : null);
+  usePageTitle(done ? 'Compra simulada' : 'Tu pedido');
 
   useEffect(() => {
     // Se llega desde el resumen del carrito, que en el celular está al final de la página.
     window.scrollTo(0, 0);
-    document.title = 'Tu pedido | Scaps';
-    return () => {
-      document.title = 'Scaps';
-    };
   }, []);
 
   useEffect(() => {
@@ -241,7 +225,6 @@ export default function Pedido() {
     if (!done) return;
     // El botón que se tocó ya no está: el título nuevo, arriba de todo, recibe el foco.
     window.scrollTo(0, 0);
-    document.title = 'Compra simulada | Scaps';
     focusField(TITLE_ID, { preventScroll: true });
   }, [done]);
 
@@ -288,7 +271,7 @@ export default function Pedido() {
             Scaps es un proyecto demo: no se cobró nada y no vas a recibir ningún producto.
           </OrderHeader>
           <OrderItems cart={purchase} title="Resumen de la compra" />
-          <Link to="/catalogo" className={`${primaryButtonClassName} mt-8 md:short:mt-5`}>
+          <Link to="/catalogo" className={`${buttonClassName('primary')} mt-8 md:short:mt-5`}>
             Volver al catálogo
           </Link>
         </div>
@@ -301,7 +284,7 @@ export default function Pedido() {
           <p role="alert" className="max-w-md text-sm text-scaps-text-secondary">
             {loadError?.message ?? 'Volvé a intentar en un momento.'}
           </p>
-          <button type="button" onClick={retry} className={primaryButtonClassName}>
+          <button type="button" onClick={retry} className={buttonClassName('primary')}>
             Reintentar
           </button>
         </section>
@@ -318,7 +301,7 @@ export default function Pedido() {
               className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-scaps border border-scaps-border-input bg-scaps-card-highlight px-3.5 py-3 text-sm text-scaps-text"
             >
               <span>No pudimos actualizar tu pedido. {loadError.message}</span>
-              <button type="button" onClick={() => void useCartStore.getState().load()} className={textButtonClassName}>
+              <button type="button" onClick={() => void useCartStore.getState().load()} className={`cursor-pointer ${actionLinkClassName}`}>
                 Reintentar
               </button>
             </div>
@@ -345,14 +328,9 @@ export default function Pedido() {
               aria-disabled={busy}
               aria-busy={busy}
               onClick={() => void simulate()}
-              className={`${primaryButtonClassName} gap-2 sm:flex-1 ${busy ? 'cursor-progress' : ''}`}
+              className={`${buttonClassName('primary')} gap-2 sm:flex-1 ${busy ? 'cursor-progress' : ''}`}
             >
-              {busy && (
-                <span
-                  aria-hidden="true"
-                  className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-current/30 border-t-current motion-reduce:animate-none"
-                />
-              )}
+              {busy && <Spinner />}
               {busy ? 'Simulando la compra…' : 'Simular compra'}
             </button>
             {/* Con la compra viajando las otras dos salidas esperan: irse a mitad dejaría el final sin ver. */}
@@ -360,7 +338,7 @@ export default function Pedido() {
               to="/carrito"
               aria-disabled={busy || undefined}
               tabIndex={busy ? -1 : undefined}
-              className={`${secondaryButtonClassName} sm:flex-1 ${busy ? 'pointer-events-none opacity-50' : ''}`}
+              className={`${cartLinkClassName} sm:flex-1 ${busy ? 'pointer-events-none opacity-50' : ''}`}
             >
               Volver al carrito
             </Link>
@@ -370,7 +348,7 @@ export default function Pedido() {
               to="/catalogo"
               aria-disabled={busy || undefined}
               tabIndex={busy ? -1 : undefined}
-              className={`${textLinkClassName} ${busy ? 'pointer-events-none opacity-50' : ''}`}
+              className={`${catalogLinkClassName} ${busy ? 'pointer-events-none opacity-50' : ''}`}
             >
               Volver al catálogo
             </Link>

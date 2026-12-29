@@ -4,7 +4,7 @@ import AddToCartButton from '@/components/cart/AddToCartButton';
 import LowStockBadge from '@/components/product/LowStockBadge';
 import ProductImage from '@/components/product/ProductImage';
 import SoldOutBadge from '@/components/product/SoldOutBadge';
-import { formatPrice } from '@/lib/format-price';
+import { formatPrice } from '@/lib/format';
 import { lowStockLabel } from '@/lib/catalog/low-stock';
 import type { ProductCard } from '@/types/product';
 
