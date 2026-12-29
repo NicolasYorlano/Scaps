@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router';
-import LineNotice from '../components/LineNotice';
-import ProductImage from '../components/ProductImage';
-import SavedItemsNotice from '../components/SavedItemsNotice';
-import { SLOW_SERVER_MESSAGE } from '../components/SlowServerNotice';
-import { FRESH_MS, useCartRefresh } from '../hooks/useCartRefresh';
-import { sentence, toApiError } from '../lib/api';
-import { isCheckoutReady } from '../lib/cart';
-import { formatPrice } from '../lib/format-price';
-import { focusField } from '../lib/forms';
-import { useCartStatus, useCartStore } from '../stores/cart-store';
-import { useRequestStore } from '../stores/request-store';
-import type { Cart } from '../types/cart';
+import LineNotice from '@/components/ui/LineNotice';
+import ProductImage from '@/components/product/ProductImage';
+import SavedItemsNotice from '@/components/cart/SavedItemsNotice';
+import { SLOW_SERVER_MESSAGE } from '@/components/layout/SlowServerNotice';
+import { FRESH_MS, useCartRefresh } from '@/hooks/cart/useCartRefresh';
+import { sentence, toApiError } from '@/lib/api';
+import { isCheckoutReady } from '@/lib/cart/cart';
+import { formatPrice } from '@/lib/format-price';
+import { focusField } from '@/lib/forms';
+import { useCartStatus, useCartStore } from '@/stores/cart-store';
+import { useRequestStore } from '@/stores/request-store';
+import type { Cart } from '@/types/cart';
 
 // Cierre del recorrido del MVP. No hay orden en la base (el checkout real llega después), así que
 // esta pantalla no afirma que se compró nada: nada de "compra confirmada" ni un número de pedido.

@@ -1,24 +1,25 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import ModelField, { PICK_MODEL_ID, type ModelEdit } from '../components/ModelField';
-import PanelSection from '../components/PanelSection';
-import PhotoGallery from '../components/PhotoGallery';
-import ProductFields from '../components/ProductFields';
-import {BackLink, ProductColumns, ProductFieldset, ProductPageSkeleton, contentClassName, pageClassName} from '../components/ProductPage';
-import SaveBar from '../components/SaveBar';
-import { useNameMatches } from '../hooks/useNameMatches';
-import { usePanelPage } from '../hooks/usePanelPage';
-import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
-import { adminListPath, rememberEdited } from '../lib/admin-list';
-import { sentence, toApiError } from '../lib/api';
-import { UnsureError, freeSlug, productCreator, type NewProduct } from '../lib/create-product';
-import { focusField } from '../lib/forms';
-import { productFieldsInput, validateProductFields, type ProductFieldsInput, type ProductFieldsValues } from '../lib/product-fields';
-import {coverKey, editableGallery, firstInvalidPhoto, keptPhotos, renameSuggested, type Gallery} from '../lib/product-images';
-import { SaveStopped } from '../lib/save-stopped';
-import { uploadPending, type SaveProgress } from '../lib/uploads';
-import { useToastStore } from '../stores/toast-store';
-import type { ProductDetail } from '../types/product';
+import ModelField, { PICK_MODEL_ID } from '@/components/panel/form/ModelField';
+import PanelSection from '@/components/panel/PanelSection';
+import PhotoGallery from '@/components/panel/form/PhotoGallery';
+import ProductFields from '@/components/panel/form/ProductFields';
+import {BackLink, ProductColumns, ProductFieldset, ProductFormSkeleton, contentClassName, pageClassName} from '@/components/panel/form/ProductFormLayout';
+import SaveBar from '@/components/panel/form/SaveBar';
+import { useNameMatches } from '@/hooks/panel/useNameMatches';
+import { usePanelPage } from '@/hooks/panel/usePanelPage';
+import { useUnsavedChanges } from '@/hooks/panel/useUnsavedChanges';
+import { adminListPath, rememberEdited } from '@/lib/panel/admin-list';
+import { sentence, toApiError } from '@/lib/api';
+import { UnsureError, freeSlug, productCreator, type NewProduct } from '@/lib/panel/create-product';
+import { focusField } from '@/lib/forms';
+import { productFieldsInput, validateProductFields, type ProductFieldsInput, type ProductFieldsValues } from '@/lib/panel/product-fields';
+import {coverKey, editableGallery, firstInvalidPhoto, keptPhotos, renameSuggested, type Gallery} from '@/lib/panel/product-images';
+import type { ModelEdit } from '@/lib/panel/product-model';
+import { SaveStopped } from '@/lib/panel/save-stopped';
+import { uploadPending, type SaveProgress } from '@/lib/panel/uploads';
+import { useToastStore } from '@/stores/toast-store';
+import type { ProductDetail } from '@/types/product';
 
 const PANEL_PATH = '/admin';
 const TITLE = 'Nuevo producto';
@@ -46,7 +47,7 @@ export function NuevoProductoSkeleton() {
       <p role="status" className="sr-only">
         Cargando…
       </p>
-      <ProductPageSkeleton title={TITLE} />
+      <ProductFormSkeleton title={TITLE} />
     </main>
   );
 }

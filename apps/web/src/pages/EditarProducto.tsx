@@ -1,29 +1,30 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
-import ConfirmDialog from '../components/ConfirmDialog';
-import ModelField, { type ModelEdit } from '../components/ModelField';
-import PanelSection from '../components/PanelSection';
-import PhotoGallery from '../components/PhotoGallery';
-import ProductDialogs, { type ProductDialog } from '../components/ProductDialogs';
-import ProductFields from '../components/ProductFields';
-import ProductMenu, { type ProductAction } from '../components/ProductMenu';
-import {BackLink, ProductColumns, ProductFieldset, ProductPageSkeleton, contentClassName, pageClassName} from '../components/ProductPage';
-import SaveBar from '../components/SaveBar';
-import StoreLink from '../components/StoreLink';
-import { useApiQuery } from '../hooks/useApi';
-import { usePanelPage } from '../hooks/usePanelPage';
-import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
-import { rememberEdited } from '../lib/admin-list';
-import { api, sentence, toApiError } from '../lib/api';
-import { focusField } from '../lib/forms';
-import { galleryChanged, syncGallery } from '../lib/gallery-sync';
-import { reactivateProduct } from '../lib/product-actions';
-import {PRODUCT_FIELD_IDS, changedFields, productFieldsInput, validateProductFields, type ProductFieldsInput, type ProductFieldsValues} from '../lib/product-fields';
-import { editableGallery, firstInvalidPhoto, keptPhotos, type Gallery } from '../lib/product-images';
-import { SaveStopped } from '../lib/save-stopped';
-import { uploadPending, type SaveProgress } from '../lib/uploads';
-import { useToastStore } from '../stores/toast-store';
-import type { ProductDetail } from '../types/product';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ModelField from '@/components/panel/form/ModelField';
+import PanelSection from '@/components/panel/PanelSection';
+import PhotoGallery from '@/components/panel/form/PhotoGallery';
+import ProductDialogs, { type ProductDialog } from '@/components/panel/ProductDialogs';
+import ProductFields from '@/components/panel/form/ProductFields';
+import ProductMenu, { type ProductAction } from '@/components/panel/ProductMenu';
+import {BackLink, ProductColumns, ProductFieldset, ProductFormSkeleton, contentClassName, pageClassName} from '@/components/panel/form/ProductFormLayout';
+import SaveBar from '@/components/panel/form/SaveBar';
+import StoreLink from '@/components/panel/StoreLink';
+import { useApiQuery } from '@/hooks/useApi';
+import { usePanelPage } from '@/hooks/panel/usePanelPage';
+import { useUnsavedChanges } from '@/hooks/panel/useUnsavedChanges';
+import { rememberEdited } from '@/lib/panel/admin-list';
+import { api, sentence, toApiError } from '@/lib/api';
+import { focusField } from '@/lib/forms';
+import { galleryChanged, syncGallery } from '@/lib/panel/gallery-sync';
+import { reactivateProduct } from '@/lib/panel/product-actions';
+import {PRODUCT_FIELD_IDS, changedFields, productFieldsInput, validateProductFields, type ProductFieldsInput, type ProductFieldsValues} from '@/lib/panel/product-fields';
+import { editableGallery, firstInvalidPhoto, keptPhotos, type Gallery } from '@/lib/panel/product-images';
+import type { ModelEdit } from '@/lib/panel/product-model';
+import { SaveStopped } from '@/lib/panel/save-stopped';
+import { uploadPending, type SaveProgress } from '@/lib/panel/uploads';
+import { useToastStore } from '@/stores/toast-store';
+import type { ProductDetail } from '@/types/product';
 
 const TITLE_ID = 'edit-title';
 const SAVE_ID = 'edit-save';
@@ -356,7 +357,7 @@ export function EditarProductoSkeleton() {
       <p role="status" className="sr-only">
         Cargando producto…
       </p>
-      <ProductPageSkeleton />
+      <ProductFormSkeleton />
     </main>
   );
 }
@@ -393,7 +394,7 @@ export default function EditarProducto() {
       </p>
 
       {loading ? (
-        <ProductPageSkeleton />
+        <ProductFormSkeleton />
       ) : data ? (
         // Por id: otro producto arranca de cero; volver a pedir el mismo no pisa lo que se está editando.
         <EditForm key={data.id} product={data} onSaved={setSaved} />

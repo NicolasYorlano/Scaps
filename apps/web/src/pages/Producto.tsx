@@ -1,23 +1,23 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {Link, NavigationType, useLocation, useNavigationType, useParams} from 'react-router';
-import CubeIcon from '../components/CubeIcon';
-import ErrorBoundary from '../components/ErrorBoundary';
-import PhotoLightbox from '../components/PhotoLightbox';
-import ProductImage from '../components/ProductImage';
-import PurchaseBlock from '../components/PurchaseBlock';
-import RelatedProducts from '../components/RelatedProducts';
-import { useApiQuery } from '../hooks/useApi';
-import { useCartRefresh } from '../hooks/useCartRefresh';
-import { useRotateHint } from '../hooks/useRotateHint';
-import { useSwipe } from '../hooks/useSwipe';
-import { catalogPath } from '../lib/catalog-return';
-import { focusField } from '../lib/forms';
-import { formatPrice } from '../lib/format-price';
-import { supportsWebGL } from '../lib/webgl';
-import type { ProductDetail } from '../types/product';
+import CubeIcon from '@/components/icons/CubeIcon';
+import ErrorBoundary from '@/components/ui/ErrorBoundary';
+import PhotoLightbox from '@/components/product/PhotoLightbox';
+import ProductImage from '@/components/product/ProductImage';
+import PurchaseBlock from '@/components/cart/PurchaseBlock';
+import RelatedProducts from '@/components/catalog/RelatedProducts';
+import { useApiQuery } from '@/hooks/useApi';
+import { useCartRefresh } from '@/hooks/cart/useCartRefresh';
+import { useRotateHint } from '@/hooks/viewer/useRotateHint';
+import { useSwipe } from '@/hooks/product/useSwipe';
+import { catalogPath } from '@/lib/catalog/catalog-return';
+import { focusField } from '@/lib/forms';
+import { formatPrice } from '@/lib/format-price';
+import { supportsWebGL } from '@/lib/webgl';
+import type { ProductDetail } from '@/types/product';
 
 // Three.js y el visor pesan bastante: no se bajan hasta que alguien va a tocar Ver en 3D.
-const loadViewer = () => import('../components/ModelViewer');
+const loadViewer = () => import('@/components/viewer/ModelViewer');
 
 type View = 'photos' | 'loading' | '3d';
 

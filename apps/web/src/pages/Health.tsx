@@ -1,4 +1,4 @@
-import { useApiQuery } from '../hooks/useApi';
+import { useApiQuery } from '@/hooks/useApi';
 
 // Diagnóstico: comprueba que el front llega a la API (URL,
 // CORS y prefijo /api). No está enlazada en el navbar; se entra escribiendo

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { api, onSessionExpired, toApiError, type ApiError } from '../lib/api';
-import { clearToken, getToken, isTokenExpired, setToken } from '../lib/token';
+import { api, onSessionExpired, toApiError, type ApiError } from '@/lib/api';
+import { clearToken, getToken, isTokenExpired, setToken } from '@/lib/token';
 
 // Mismo shape que UserResponse del backend (ver docs/contrato-api): es el
 // objeto `user` que devuelven /auth/register, /auth/login, /auth/google y /auth/me.

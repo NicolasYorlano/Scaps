@@ -1,16 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
-import FormAlert from '../components/FormAlert';
-import GoogleButton from '../components/GoogleButton';
-import ShowPasswordToggle from '../components/ShowPasswordToggle';
-import SubmitButton from '../components/SubmitButton';
-import TextField from '../components/TextField';
-import { api } from '../lib/api';
-import { emailError, focusField } from '../lib/forms';
-import { GOOGLE_HELP } from '../lib/google';
-import { returnPath } from '../lib/login-redirect';
-import { useApiAction } from '../hooks/useApi';
-import { useSessionStore, type AuthResult } from '../stores/session-store';
+import FormAlert from '@/components/ui/FormAlert';
+import GoogleButton from '@/components/auth/GoogleButton';
+import ShowPasswordToggle from '@/components/auth/ShowPasswordToggle';
+import SubmitButton from '@/components/ui/SubmitButton';
+import TextField from '@/components/ui/TextField';
+import { api } from '@/lib/api';
+import { emailError, focusField } from '@/lib/forms';
+import { GOOGLE_HELP } from '@/lib/auth/google';
+import { returnPath } from '@/lib/auth/login-redirect';
+import { useApiAction } from '@/hooks/useApi';
+import { useSessionStore, type AuthResult } from '@/stores/session-store';
 
 interface RegisterArgs {
   nombre: string;

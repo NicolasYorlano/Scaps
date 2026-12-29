@@ -10,7 +10,7 @@ import '@fontsource-variable/bodoni-moda/opsz-italic.css';
 import '@fontsource-variable/jost';
 import './index.css';
 import App from './App.tsx';
-import AppError from './pages/AppError.tsx';
+import AppError from '@/pages/AppError.tsx';
 
 // Las rutas siguen en App. El router se crea así, y no con <BrowserRouter>, porque useBlocker (avisar
 // que hay cambios sin guardar) lo exige.

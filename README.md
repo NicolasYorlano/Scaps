@@ -268,6 +268,31 @@ Scaps/
 └─ package.json
 ```
 
+El front está ordenado por tema, como la API. Adentro de `apps/web/src`:
+
+```
+src/
+├─ components/
+│  ├─ ui/        piezas sin tema: campos, avisos, diálogos
+│  ├─ icons/
+│  ├─ layout/    navbar, footer y barra en movimiento
+│  ├─ auth/      ingreso y rutas protegidas
+│  ├─ product/   fotos y carteles de stock
+│  ├─ catalog/
+│  ├─ cart/
+│  ├─ viewer/    visor 3D
+│  └─ panel/     lo común del panel; list/ (listado) y form/ (alta y edición)
+├─ hooks/        por tema
+├─ lib/          funciones sin React, por tema
+├─ pages/        una por ruta
+├─ stores/       estado global (Zustand)
+└─ types/        tipos que comparten varios archivos
+```
+
+- **Dónde va cada archivo:** primero qué es (componente, hook o función) y después de qué tema. Si lo usan varios temas, va suelto en `hooks/` o `lib/`, o en `ui/` si es un componente.
+- **Quién importa a quién:** `pages` → `components` → `hooks` → `lib`, nunca al revés. `ui/` e `icons/` no conocen los otros temas, la tienda no importa del panel y `three` va solo en `viewer/`.
+- **Cómo se importa:** `./` dentro de la misma carpeta y `@/` para todo lo demás (`@/` es `apps/web/src`).
+
 ---
 
 ## Documentación
