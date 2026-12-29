@@ -1,19 +1,19 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { preload } from 'react-dom';
 import { Link } from 'react-router';
-import ErrorBoundary from '../components/ErrorBoundary';
-import ProductImage from '../components/ProductImage';
-import { SLOW_SERVER_MESSAGE } from '../components/SlowServerNotice';
-import SoldOutBadge from '../components/SoldOutBadge';
-import { useApiQuery } from '../hooks/useApi';
-import { useRotateHint } from '../hooks/useRotateHint';
-import { formatPrice } from '../lib/format-price';
-import { supportsWebGL } from '../lib/webgl';
-import { useRequestStore } from '../stores/request-store';
-import type { GalleryImage, ProductDetail } from '../types/product';
+import ErrorBoundary from '@/components/ui/ErrorBoundary';
+import ProductImage from '@/components/product/ProductImage';
+import { SLOW_SERVER_MESSAGE } from '@/components/layout/SlowServerNotice';
+import SoldOutBadge from '@/components/product/SoldOutBadge';
+import { useApiQuery } from '@/hooks/useApi';
+import { useRotateHint } from '@/hooks/viewer/useRotateHint';
+import { formatPrice } from '@/lib/format-price';
+import { supportsWebGL } from '@/lib/webgl';
+import { useRequestStore } from '@/stores/request-store';
+import type { GalleryImage, ProductDetail } from '@/types/product';
 
 // Three.js pesa bastante: se baja aparte, así el texto y el botón se ven sin esperarlo.
-const loadViewer = () => import('../components/ModelViewer');
+const loadViewer = () => import('@/components/viewer/ModelViewer');
 const ModelViewer = lazy(loadViewer);
 
 // Fallback del contrato: sin destacado o con la API caída, la landing nunca queda vacía.

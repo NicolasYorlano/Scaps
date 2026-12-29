@@ -1,7 +1,7 @@
 import { create } from 'zustand';
-import { api, ApiError, toApiError } from '../lib/api';
-import { guestCart, hasGuestItems, mergeGuestCart } from '../lib/guest-cart';
-import type { Cart } from '../types/cart';
+import { api, ApiError, toApiError } from '@/lib/api';
+import { guestCart, hasGuestItems, mergeGuestCart } from '@/lib/cart/guest-cart';
+import type { Cart } from '@/types/cart';
 import { useSessionStore } from './session-store';
 
 // Única fuente de verdad del carrito en el frontend, con sesión o sin ella. Cada
@@ -9,7 +9,7 @@ import { useSessionStore } from './session-store';
 // la respuesta: acá no se recalcula nada.
 //
 // Con sesión, el carrito es el de la cuenta. Sin sesión, el del visitante, que vive
-// en el navegador (lib/guest-cart) y pasa a la cuenta al ingresar.
+// en el navegador (lib/cart/guest-cart) y pasa a la cuenta al ingresar.
 //
 // Carga y se vacía solo, suscripto al store de sesión (abajo de todo). Las
 // pantallas leen, mutan y llaman a load() para reintentar o ponerse al día.

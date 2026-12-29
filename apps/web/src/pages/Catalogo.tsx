@@ -1,16 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import CatalogCard, { CatalogCardSkeleton } from '../components/CatalogCard';
-import CatalogToolbar from '../components/CatalogToolbar';
-import CubeIcon from '../components/CubeIcon';
-import { useApiQuery } from '../hooks/useApi';
-import { useCartRefresh } from '../hooks/useCartRefresh';
-import { api, toApiError, type ApiError } from '../lib/api';
-import {countPanelFilters, hasActiveFilters, parseCatalogFilters, toApiPath, toSearchParams, withoutFilters, type CatalogFilters} from '../lib/catalog-filters';
-import { catalogState } from '../lib/catalog-return';
-import { focusField } from '../lib/forms';
-import type { Paginated } from '../types/pagination';
-import type { ProductCard } from '../types/product';
+import CatalogCard, { CatalogCardSkeleton } from '@/components/catalog/CatalogCard';
+import CatalogToolbar from '@/components/catalog/CatalogToolbar';
+import CubeIcon from '@/components/icons/CubeIcon';
+import { useApiQuery } from '@/hooks/useApi';
+import { useCartRefresh } from '@/hooks/cart/useCartRefresh';
+import { api, toApiError, type ApiError } from '@/lib/api';
+import {countPanelFilters, hasActiveFilters, parseCatalogFilters, toApiPath, toSearchParams, withoutFilters, type CatalogFilters} from '@/lib/catalog/catalog-filters';
+import { catalogState } from '@/lib/catalog/catalog-return';
+import { focusField } from '@/lib/forms';
+import type { Paginated } from '@/types/pagination';
+import type { ProductCard } from '@/types/product';
 
 // Divisibles por 4, 3 y 2: la última fila queda completa en todos los anchos.
 const PAGE_SIZE = 24;

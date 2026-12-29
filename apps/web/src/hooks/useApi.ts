@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { api, toApiError, type ApiError } from '../lib/api';
-import { useSessionStore } from '../stores/session-store';
+import { api, toApiError, type ApiError } from '@/lib/api';
+import { useSessionStore } from '@/stores/session-store';
 
 // lib/api.ts sabe hablar con el backend, pero no sabe nada de React: devuelve
 // una promesa y listo. La pantalla necesita otra cosa — saber si la llamada

@@ -17,7 +17,7 @@ type ToastStore = {
   dismiss: () => void;
 };
 
-// Los avisos breves con el resultado de una acción del panel. Los dibuja components/Toaster.tsx.
+// Los avisos breves con el resultado de una acción del panel. Los dibuja components/panel/Toaster.tsx.
 export const useToastStore = create<ToastStore>((set, get) => ({
   toast: null,
   show: (content) => set({ toast: { ...content, id: (get().toast?.id ?? 0) + 1 } }),

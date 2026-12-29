@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
-import FormAlert from '../components/FormAlert';
-import GoogleButton from '../components/GoogleButton';
-import LoginForm from '../components/LoginForm';
-import { useGoogleReturn } from '../hooks/useGoogleReturn';
-import { GOOGLE_HELP } from '../lib/google';
-import { returnPath } from '../lib/login-redirect';
-import { useSessionStore } from '../stores/session-store';
+import FormAlert from '@/components/ui/FormAlert';
+import GoogleButton from '@/components/auth/GoogleButton';
+import LoginForm from '@/components/auth/LoginForm';
+import { useGoogleReturn } from '@/hooks/auth/useGoogleReturn';
+import { GOOGLE_HELP } from '@/lib/auth/google';
+import { returnPath } from '@/lib/auth/login-redirect';
+import { useSessionStore } from '@/stores/session-store';
 
 export default function Login() {
   // La ruta a la que volver, si la hay (ver login-redirect); también viaja a /registro.

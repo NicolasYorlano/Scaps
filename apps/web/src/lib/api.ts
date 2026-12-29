@@ -1,5 +1,5 @@
 import { getToken } from './token';
-import { useRequestStore } from '../stores/request-store';
+import { useRequestStore } from '@/stores/request-store';
 
 // Único punto de paso de las llamadas a la API: ninguna pantalla escribe fetch().
 // Las rutas van sin /api, porque VITE_API_URL ya lo incluye:
