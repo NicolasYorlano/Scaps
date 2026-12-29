@@ -21,7 +21,7 @@ La URL de cada archivo es la base + `/` + el nombre.
 
 1200 × 1200, `.webp`. En cada producto, la primera es la portada (`es_principal`) y el orden de la lista es el de la galería.
 
-Son renders de los `.glb`. El visor (`apps/web/src/components/viewer/ModelViewer.tsx`) usa la misma luz y la misma cámara, así que el 3D abre igual a la portada. Si esa receta cambia, hay que regenerar las fotos.
+Son renders de los `.glb`. El visor (`apps/web/src/components/viewer/`) usa la misma luz (`scene/Studio.tsx`) y la misma cámara (`ModelViewer.tsx`), así que el 3D abre igual a la portada. Si esa receta cambia, hay que regenerar las fotos.
 
 - **Luz:** `RoomEnvironment` de three como entorno (`PMREMGenerator.fromScene(room, 0.04)`), sin luces sueltas.
 - **Tone mapping:** `NeutralToneMapping`.

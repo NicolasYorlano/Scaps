@@ -281,7 +281,8 @@ src/
 │  ├─ catalog/
 │  ├─ cart/
 │  ├─ order/     pantalla del pedido
-│  ├─ viewer/    visor 3D
+│  ├─ landing/   la vidriera de la portada
+│  ├─ viewer/    visor 3D; scene/ es lo que se dibuja adentro
 │  └─ panel/     lo común del panel; list/ (listado) y form/ (alta y edición)
 ├─ hooks/        por tema
 ├─ lib/          funciones sin React, por tema
