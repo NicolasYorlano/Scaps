@@ -280,6 +280,7 @@ src/
 │  ├─ product/   fotos y carteles de stock
 │  ├─ catalog/
 │  ├─ cart/
+│  ├─ order/     pantalla del pedido
 │  ├─ viewer/    visor 3D
 │  └─ panel/     lo común del panel; list/ (listado) y form/ (alta y edición)
 ├─ hooks/        por tema

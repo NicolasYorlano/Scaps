@@ -42,3 +42,21 @@ export function isSoldOut(item: CartItem): boolean {
 export function isCheckoutReady(cart: Cart): boolean {
   return cart.items.length > 0 && !cart.items.some(exceedsStock);
 }
+
+/** Qué falta para poder finalizar, según qué líneas se pasan del stock. */
+export function checkoutReason(items: CartItem[]): string | null {
+  const soldOut = items.some(isSoldOut);
+  const over = items.some((item) => !isSoldOut(item) && exceedsStock(item));
+  if (soldOut && over) return 'Ajustá las cantidades marcadas y quitá los productos sin stock para continuar.';
+  if (soldOut) return 'Quitá los productos sin stock para continuar.';
+  if (over) return 'Ajustá las cantidades marcadas para continuar.';
+  return null;
+}
+
+// Al quitar una línea, el foco pasa al nombre de la que sigue o, si no queda ninguna, al título del
+// carrito vacío. Lo mueve useLineChanges, y los ids los ponen CartLine y EmptyCart.
+export const EMPTY_CART_TITLE_ID = 'cart-empty-title';
+
+export function cartLineNameId(itemId: string): string {
+  return `cart-line-${itemId}`;
+}

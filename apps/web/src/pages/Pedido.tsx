@@ -1,109 +1,32 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router';
-import { buttonClassName, buttonShapeClassName } from '@/components/ui/button';
+import { buttonClassName } from '@/components/ui/button';
 import LineNotice from '@/components/ui/LineNotice';
-import ProductImage from '@/components/product/ProductImage';
-import ReceiptIcon from '@/components/icons/ReceiptIcon';
+import OrderActions, { OrderActionsSkeleton } from '@/components/order/OrderActions';
+import OrderHeader, { ORDER_TITLE_ID, OrderHeaderSkeleton } from '@/components/order/OrderHeader';
+import OrderItems, { OrderItemsSkeleton } from '@/components/order/OrderItems';
 import SavedItemsNotice from '@/components/cart/SavedItemsNotice';
 import { SLOW_SERVER_MESSAGE } from '@/components/layout/SlowServerNotice';
-import Spinner from '@/components/ui/Spinner';
-import { actionLinkClassName } from '@/components/ui/text-styles';
+import StaleCartNotice from '@/components/cart/StaleCartNotice';
 import { FRESH_MS, useCartRefresh } from '@/hooks/cart/useCartRefresh';
+import { usePurchase } from '@/hooks/cart/usePurchase';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { sentence, toApiError } from '@/lib/api';
+import { sentence } from '@/lib/api';
 import { isCheckoutReady } from '@/lib/cart/cart';
-import { formatPrice } from '@/lib/format';
 import { focusField } from '@/lib/forms';
 import { useCartStatus, useCartStore } from '@/stores/cart-store';
 import { useRequestStore } from '@/stores/request-store';
-import type { Cart } from '@/types/cart';
 
 // Cierre del recorrido del MVP. No hay orden en la base (el checkout real llega después), así que
 // esta pantalla no afirma que se compró nada: nada de "compra confirmada" ni un número de pedido.
 // La compra se simula: descuenta el stock y vacía el carrito, y la pantalla dice que fue una simulación.
 
-const TITLE_ID = 'order-title';
-
 // md:short: es una pantalla ancha y baja (una notebook): todo va más apretado, para que entren las acciones.
 const pageClassName = 'flex flex-1 flex-col bg-scaps-canvas px-6 py-8 md:py-16 md:short:py-4';
 // Card centrada de 520 px, como el resultado de pago de la guía; en el celular, a todo el ancho.
 const cardClassName = 'mx-auto w-full max-w-130 rounded-scaps border border-scaps-border bg-scaps-card p-5 md:p-8';
-
-// Las medidas que comparten la card y su esqueleto.
-const headerClassName = 'md:short:flex md:short:items-center md:short:gap-3';
-const sectionClassName = 'mt-8 md:short:mt-5';
-const rowClassName = 'flex items-center gap-3 py-3 md:short:py-2.5';
-const photoClassName = 'w-14 shrink-0 md:short:w-12';
+// La comparten el pedido y su esqueleto.
 const noteClassName = 'mt-6 md:short:mt-4';
-// Una debajo de la otra en el celular, a todo el ancho; desde sm, lado a lado.
-const actionsClassName = 'mt-8 flex flex-col gap-3 sm:flex-row md:short:mt-5';
-
-const cartLinkClassName = `${buttonShapeClassName()} border-scaps-border-input text-scaps-text-secondary hover:border-scaps-border-primary hover:text-scaps-text`;
-// -my-3 py-3: 44 px de área táctil sin mover el texto, como Seguir comprando en el carrito.
-const catalogLinkClassName =
-  '-my-3 py-3 font-medium text-scaps-text-secondary underline underline-offset-4 hover:text-scaps-text';
-
-function OrderHeader({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <>
-      <div className={headerClassName}>
-        {/* 44 px, como el ícono del resultado de pago de la guía. */}
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-scaps-border-input text-scaps-text">
-          <ReceiptIcon className="h-5 w-5" />
-        </span>
-        {/* tabIndex -1: recibe el foco al llegar, así un lector de pantalla lo anuncia primero. */}
-        <h1 id={TITLE_ID} tabIndex={-1} className="mt-5 font-display text-heading text-balance text-scaps-text outline-none md:short:mt-0">
-          {title}
-        </h1>
-      </div>
-      <p className="mt-3 text-sm leading-relaxed text-scaps-text-secondary">{children}</p>
-    </>
-  );
-}
-
-function OrderItems({ cart, title }: { cart: Cart; title: string }) {
-  return (
-    <section aria-labelledby="order-items-title" className={sectionClassName}>
-      <h2 id="order-items-title" className="text-xs font-medium tracking-wider text-scaps-text-muted uppercase">
-        {title}
-      </h2>
-      {/* Todo sale tal cual del carrito que mandó la API: acá no se calcula nada. */}
-      <ul className="mt-3 divide-y divide-scaps-border-row border-y border-scaps-border-row">
-        {cart.items.map((item) => (
-          <li key={item.id} className={rowClassName}>
-            <div className={photoClassName}>
-              <ProductImage image={item.producto.imagen_principal} aspect="square" decorative />
-            </div>
-            {/* En el celular el nombre usa todo el ancho y el subtotal baja al renglón de la cantidad; */}
-            {/* desde sm va a la derecha, centrado con la foto. */}
-            <div className="min-w-0 flex-1 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-3">
-              <p className="line-clamp-3 font-display text-base font-semibold wrap-break-word text-scaps-text sm:col-start-1 sm:row-start-1 sm:line-clamp-2">
-                {item.producto.nombre}
-              </p>
-              {/* flex-wrap: con la letra agrandada el subtotal pasa abajo. contents: desde sm, cada uno a su celda. */}
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 sm:contents">
-                <p className="text-sm text-scaps-text-muted tabular-nums sm:col-start-1 sm:row-start-2">
-                  Cantidad: {item.cantidad}
-                </p>
-                <p className="text-sm font-medium text-scaps-text tabular-nums sm:col-start-2 sm:row-span-2 sm:row-start-1">
-                  <span className="sr-only">Subtotal: </span>
-                  {formatPrice(item.subtotal)}
-                </p>
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      <dl className="mt-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-          <dt className="text-base font-medium text-scaps-text">Total</dt>
-          <dd className="min-w-0 text-2xl font-medium wrap-break-word text-scaps-text tabular-nums">{formatPrice(cart.total)}</dd>
-        </div>
-      </dl>
-    </section>
-  );
-}
 
 /** El aviso de servidor lento, dentro de la pantalla: el flotante taparía las acciones. */
 function SlowNotice({ className }: { className: string }) {
@@ -120,57 +43,14 @@ function SlowNotice({ className }: { className: string }) {
 // Misma forma que la card cargada: nada salta cuando llega el carrito.
 // Cada barra va en una caja con la letra de lo que reemplaza + h-lh, así mide su renglón.
 function OrderSkeleton() {
-  const bar = 'rounded-full bg-scaps-placeholder';
-
   return (
     <div aria-hidden="true" className={`${cardClassName} motion-safe:animate-pulse`}>
-      <div className={headerClassName}>
-        <div className="h-11 w-11 shrink-0 rounded-full bg-scaps-placeholder" />
-        {/* Debajo de 371 px el título ocupa dos renglones. */}
-        <div className="mt-5 flex h-lh items-center font-display text-heading max-[370px]:h-[2lh] md:short:mt-0 md:short:flex-1">
-          <div className={`h-6 w-3/4 ${bar}`} />
-        </div>
-      </div>
-      {/* La línea del demo: dos renglones en el celular, uno desde sm. */}
-      <div className="mt-3 flex h-[2lh] flex-col justify-around text-sm leading-relaxed sm:h-lh">
-        <div className={`h-3 ${bar}`} />
-        <div className={`h-3 w-2/3 sm:hidden ${bar}`} />
-      </div>
-
-      <div className={sectionClassName}>
-        <div className="flex h-lh items-center text-xs">
-          <div className={`h-2.5 w-32 ${bar}`} />
-        </div>
-        <div className="mt-3 divide-y divide-scaps-border-row border-y border-scaps-border-row">
-          {Array.from({ length: 2 }, (_, i) => (
-            <div key={i} className={rowClassName}>
-              <div className={`${photoClassName} aspect-square rounded-scaps bg-scaps-placeholder`} />
-              <div className="flex flex-1 flex-col">
-                <div className="flex h-lh items-center text-base">
-                  <div className={`h-3.5 w-2/3 ${bar}`} />
-                </div>
-                <div className="flex h-lh items-center text-sm">
-                  <div className={`h-3 w-1/3 ${bar}`} />
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="mt-4 flex h-lh items-center text-2xl">
-          <div className={`h-5 w-full ${bar}`} />
-        </div>
-      </div>
-
+      <OrderHeaderSkeleton />
+      <OrderItemsSkeleton />
       <div className={`${noteClassName} flex h-lh items-center text-sm`}>
-        <div className={`h-3 w-3/5 ${bar}`} />
+        <div className="h-3 w-3/5 rounded-full bg-scaps-placeholder" />
       </div>
-      <div className={actionsClassName}>
-        <div className="h-12 rounded-scaps bg-scaps-placeholder sm:flex-1" />
-        <div className="h-12 rounded-scaps bg-scaps-placeholder sm:flex-1" />
-      </div>
-      <div className="mt-4 flex h-lh items-center justify-center text-sm">
-        <div className={`h-3 w-32 ${bar}`} />
-      </div>
+      <OrderActionsSkeleton />
     </div>
   );
 }
@@ -184,10 +64,7 @@ export default function Pedido() {
   // Entrando con una copia vieja (Atrás, Adelante) no se afirma nada: se espera la que pide useCartRefresh.
   const [freshFrom] = useState(() => Date.now() - FRESH_MS);
   const [retrying, setRetrying] = useState(false);
-  // La compra simulada: el carrito que está viajando, lo que devolvió el servidor y, si falló, el motivo.
-  const [sending, setSending] = useState<Cart | null>(null);
-  const [purchase, setPurchase] = useState<Cart | null>(null);
-  const [purchaseError, setPurchaseError] = useState<string | null>(null);
+  const { sending, purchase, purchaseError, simulate } = usePurchase();
   // El foco va al título una sola vez, al llegar: no cada vez que cambia el carrito.
   const focused = useRef(false);
   useCartRefresh();
@@ -217,7 +94,7 @@ export default function Pedido() {
     // a quien ya está en otra cosa (el menú, un enlace) no se lo saca.
     const active = document.activeElement;
     if (active === null || active === document.body || active.id === 'contenido') {
-      focusField(TITLE_ID, { preventScroll: true });
+      focusField(ORDER_TITLE_ID, { preventScroll: true });
     }
   }, [ready]);
 
@@ -225,7 +102,7 @@ export default function Pedido() {
     if (!done) return;
     // El botón que se tocó ya no está: el título nuevo, arriba de todo, recibe el foco.
     window.scrollTo(0, 0);
-    focusField(TITLE_ID, { preventScroll: true });
+    focusField(ORDER_TITLE_ID, { preventScroll: true });
   }, [done]);
 
   function retry() {
@@ -233,25 +110,6 @@ export default function Pedido() {
     void useCartStore.getState().load().finally(() => setRetrying(false));
     // El botón desaparece al reintentar: el foco no se pierde.
     focusField('contenido', { preventScroll: true });
-  }
-
-  async function simulate() {
-    if (busy || cart === null) return;
-    setSending(cart);
-    setPurchaseError(null);
-    try {
-      setPurchase(await useCartStore.getState().purchase());
-    } catch (e) {
-      const error = toApiError(e);
-      // 401: el store ya cerró la sesión; RequireAuth manda al login y, al ingresar, vuelve acá.
-      if (error.status === 401) return;
-      // 409 o 400: el carrito cambió por otro lado. Con el carrito al día decide la pantalla:
-      // si ya no sirve, vuelve al carrito, que dice qué ajustar.
-      if (error.status === 409 || error.status === 400) await useCartStore.getState().load();
-      setPurchaseError(error.message);
-    } finally {
-      setSending(null);
-    }
   }
 
   // Carrito vacío o con una línea que se pasa del stock (escribiendo la URL o volviendo con Atrás):
@@ -278,7 +136,7 @@ export default function Pedido() {
       ) : failed ? (
         // Si la carga falla, el error con Reintentar, no la redirección: no se sabe cómo está el carrito.
         <section className={`${cardClassName} flex flex-col items-center gap-4 py-12 text-center md:py-12`}>
-          <h1 id={TITLE_ID} tabIndex={-1} className="font-display text-heading text-scaps-text outline-none">
+          <h1 id={ORDER_TITLE_ID} tabIndex={-1} className="font-display text-heading text-scaps-text outline-none">
             No pudimos cargar tu pedido
           </h1>
           <p role="alert" className="max-w-md text-sm text-scaps-text-secondary">
@@ -295,17 +153,7 @@ export default function Pedido() {
           </OrderHeader>
 
           {/* Volver a pedirlo falló con el pedido ya a la vista: queda como estaba, con el aviso. */}
-          {loadError && !busy && (
-            <div
-              role="alert"
-              className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-scaps border border-scaps-border-input bg-scaps-card-highlight px-3.5 py-3 text-sm text-scaps-text"
-            >
-              <span>No pudimos actualizar tu pedido. {loadError.message}</span>
-              <button type="button" onClick={() => void useCartStore.getState().load()} className={`cursor-pointer ${actionLinkClassName}`}>
-                Reintentar
-              </button>
-            </div>
-          )}
+          {loadError && !busy && <StaleCartNotice>No pudimos actualizar tu pedido. {loadError.message}</StaleCartNotice>}
 
           <SavedItemsNotice className="mt-6 md:short:mt-4" />
 
@@ -321,38 +169,7 @@ export default function Pedido() {
           )}
           <SlowNotice className="mt-4" />
 
-          <div className={actionsClassName}>
-            {/* aria-disabled y no disabled, como SubmitButton: el botón conserva el foco mientras viaja. */}
-            <button
-              type="button"
-              aria-disabled={busy}
-              aria-busy={busy}
-              onClick={() => void simulate()}
-              className={`${buttonClassName('primary')} gap-2 sm:flex-1 ${busy ? 'cursor-progress' : ''}`}
-            >
-              {busy && <Spinner />}
-              {busy ? 'Simulando la compra…' : 'Simular compra'}
-            </button>
-            {/* Con la compra viajando las otras dos salidas esperan: irse a mitad dejaría el final sin ver. */}
-            <Link
-              to="/carrito"
-              aria-disabled={busy || undefined}
-              tabIndex={busy ? -1 : undefined}
-              className={`${cartLinkClassName} sm:flex-1 ${busy ? 'pointer-events-none opacity-50' : ''}`}
-            >
-              Volver al carrito
-            </Link>
-          </div>
-          <p className="mt-4 flex justify-center text-sm">
-            <Link
-              to="/catalogo"
-              aria-disabled={busy || undefined}
-              tabIndex={busy ? -1 : undefined}
-              className={`${catalogLinkClassName} ${busy ? 'pointer-events-none opacity-50' : ''}`}
-            >
-              Volver al catálogo
-            </Link>
-          </p>
+          <OrderActions busy={busy} onPurchase={() => void simulate(order)} />
         </div>
       ) : (
         <>
