@@ -5,17 +5,19 @@ import FormAlert from '@/components/ui/FormAlert';
 import GoogleButton from '@/components/auth/GoogleButton';
 import LoginForm from '@/components/auth/LoginForm';
 import Spinner from '@/components/ui/Spinner';
-import { textLinkClassName } from '@/components/ui/text-styles';
+import { noticeBoxClassName, textLinkClassName } from '@/components/ui/text-styles';
 import { useGoogleReturn } from '@/hooks/auth/useGoogleReturn';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { GOOGLE_HELP } from '@/lib/auth/google';
-import { returnPath } from '@/lib/auth/login-redirect';
+import { returnPath, stateEmail } from '@/lib/auth/login-redirect';
 import { useSessionStore } from '@/stores/session-store';
 
 export default function Login() {
-  // La ruta a la que volver, si la hay (ver login-redirect); también viaja a /registro.
+  // La ruta a la que volver, si la hay (ver login-redirect); también viaja a /registro y a /recuperar.
   const redirectState: unknown = useLocation().state;
   const fromCheckout = returnPath(redirectState) === '/pedido';
+  // Lo pone /restablecer al guardar la contraseña nueva.
+  const passwordChanged = typeof redirectState === 'object' && redirectState !== null && 'passwordChanged' in redirectState;
   const expired = useSessionStore((s) => s.expired);
   const google = useGoogleReturn();
 
@@ -46,6 +48,11 @@ export default function Login() {
               <FormAlert messages={[alertMessage]} />
             </div>
           )}
+          {passwordChanged && !alertMessage && (
+            <p role="status" className={`mt-6 ${noticeBoxClassName}`}>
+              Listo, ya cambiaste tu contraseña. Ingresá con la nueva.
+            </p>
+          )}
           {/* Por qué está acá un visitante que tocó Finalizar compra. */}
           {fromCheckout && !alertMessage && (
             <p className="mt-3 text-sm text-scaps-text-secondary">
@@ -53,7 +60,7 @@ export default function Login() {
             </p>
           )}
 
-          <LoginForm credentialsHelp={GOOGLE_HELP}>
+          <LoginForm initialEmail={stateEmail(redirectState)} credentialsHelp={GOOGLE_HELP} canRecover>
             <GoogleButton />
 
             <p className="text-center text-sm text-scaps-text-secondary">

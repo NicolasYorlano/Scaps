@@ -19,6 +19,8 @@ import Carrito from '@/pages/Carrito';
 import Pedido from '@/pages/Pedido';
 import Login from '@/pages/Login';
 import Registro from '@/pages/Registro';
+import Recuperar from '@/pages/Recuperar';
+import Restablecer from '@/pages/Restablecer';
 import Admin, { AdminSkeleton } from '@/pages/Admin';
 import NuevoProducto, { NuevoProductoSkeleton } from '@/pages/NuevoProducto';
 import EditarProducto, { EditarProductoSkeleton } from '@/pages/EditarProducto';
@@ -100,6 +102,16 @@ export default function App() {
               </RequireGuest>
             }
           />
+          <Route
+            path="/recuperar"
+            element={
+              <RequireGuest>
+                <Recuperar />
+              </RequireGuest>
+            }
+          />
+          {/* Sin RequireGuest: el enlace del correo también se abre con la sesión iniciada. */}
+          <Route path="/restablecer" element={<Restablecer />} />
           <Route
             path="/admin"
             element={

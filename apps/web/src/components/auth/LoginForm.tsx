@@ -1,10 +1,13 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, useLocation } from 'react-router';
 import FormAlert from '@/components/ui/FormAlert';
 import ShowPasswordToggle from './ShowPasswordToggle';
 import SubmitButton from '@/components/ui/SubmitButton';
 import TextField from '@/components/ui/TextField';
+import { textLinkClassName } from '@/components/ui/text-styles';
 import { useApiAction } from '@/hooks/useApi';
 import { api } from '@/lib/api';
+import { withEmail } from '@/lib/auth/login-redirect';
 import { emailError, focusField } from '@/lib/forms';
 import { useSessionStore, type AuthResult } from '@/stores/session-store';
 
@@ -15,6 +18,8 @@ type Props = {
   initialEmail?: string;
   /** Se suma al error de credenciales. */
   credentialsHelp?: string;
+  /** Muestra "¿Olvidaste tu contraseña?". En el diálogo del panel no va: la del admin no se recupera por correo. */
+  canRecover?: boolean;
   /** Lo que va debajo de Ingresar: crear una cuenta, o salir del panel. */
   children?: ReactNode;
 };
@@ -23,8 +28,9 @@ type Props = {
  * Email y contraseña, para la pantalla de ingreso y para el diálogo del panel. Al ingresar solo inicia
  * la sesión: RequireGuest saca de la pantalla y el diálogo se cierra.
  */
-export default function LoginForm({ initialEmail = '', credentialsHelp, children }: Props) {
+export default function LoginForm({ initialEmail = '', credentialsHelp, canRecover = false, children }: Props) {
   const setSession = useSessionStore((s) => s.setSession);
+  const redirectState: unknown = useLocation().state;
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -100,10 +106,22 @@ export default function LoginForm({ initialEmail = '', credentialsHelp, children
         error={shown?.password ?? credentialsError?.message}
         errorHelp={credentialsError ? credentialsHelp : undefined}
       >
-        <ShowPasswordToggle
-          checked={showPassword}
-          onChange={setShowPassword}
-        />
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <ShowPasswordToggle
+            checked={showPassword}
+            onChange={setShowPassword}
+          />
+          {canRecover && (
+            // El mismo alto para el dedo que la casilla de al lado, con el mismo margen negativo.
+            <Link
+              to="/recuperar"
+              state={withEmail(redirectState, email)}
+              className={`-mb-3.5 py-3.5 text-xs whitespace-nowrap ${textLinkClassName}`}
+            >
+              ¿Olvidaste tu contraseña?
+            </Link>
+          )}
+        </div>
       </TextField>
 
       {formError && <FormAlert messages={formError.messages} />}

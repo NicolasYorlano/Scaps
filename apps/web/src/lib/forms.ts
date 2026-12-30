@@ -10,6 +10,16 @@ export function emailError(email: string): string | null {
   return null;
 }
 
+const MIN_PASSWORD_LENGTH = 8;
+
+/** La regla de una contraseña que se elige: al crear la cuenta y al cambiarla. */
+export const PASSWORD_HINT = `Mínimo ${MIN_PASSWORD_LENGTH} caracteres`;
+
+export function newPasswordError(password: string): string | null {
+  if (password.length >= MIN_PASSWORD_LENGTH) return null;
+  return `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres`;
+}
+
 export function focusField(id: string, options?: FocusOptions): void {
   document.getElementById(id)?.focus(options);
 }

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-/** La pantalla de /login y de /registro: una card angosta al centro, con su título. */
+/** La pantalla de /login, /registro, /recuperar y /restablecer: una card angosta al centro, con su título. */
 export default function AuthCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="flex flex-1 items-center justify-center bg-scaps-canvas px-6 py-12 lg:px-12">

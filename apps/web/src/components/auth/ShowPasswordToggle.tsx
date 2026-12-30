@@ -5,7 +5,7 @@ type Props = {
   onChange: (checked: boolean) => void;
 };
 
-/** Casilla "Mostrar contraseña" de los formularios de ingreso y de registro. */
+/** Casilla "Mostrar contraseña" de los formularios que piden una. */
 export default function ShowPasswordToggle({ checked, onChange }: Props) {
   return (
     // El label entero es el control, con 44 px de alto para el dedo. El margen
