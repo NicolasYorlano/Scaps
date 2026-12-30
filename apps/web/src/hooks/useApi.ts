@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, toApiError, type ApiError } from '@/lib/api';
+import { queryClient } from '@/lib/query-client';
 import { useSessionStore } from '@/stores/session-store';
 
 // lib/api.ts sabe hablar con el backend, pero no sabe nada de React: devuelve
@@ -13,41 +15,29 @@ import { useSessionStore } from '@/stores/session-store';
 //   useApiQuery  → al abrir la pantalla (leer)
 //   useApiAction → cuando el usuario hace algo (mutaciones)
 
-type Result<T> = {
-  /** A qué llamada pertenece este resultado. */
-  key: string;
-  data: T | null;
-  error: ApiError | null;
-};
+/** Lo que contestó el servidor: el dato, o por qué no lo da. */
+type Answer<T> = { data: T; error: null } | { data: null; error: ApiError };
 
-// Última respuesta buena de las rutas que la piden con `keep`: al volver a la
-// pantalla se ve al instante, mientras se pide de nuevo. Solo para datos
-// públicos: dura lo que la pestaña y no distingue sesiones.
-const KEPT_MAX = 20;
-const kept = new Map<string, unknown>();
-
-function keepResponse(path: string, data: unknown) {
-  kept.delete(path); // vuelve a entrar al final: la más vieja sale primero
-  kept.set(path, data);
-  const oldest = kept.keys().next().value;
-  if (kept.size > KEPT_MAX && oldest !== undefined) kept.delete(oldest);
-}
-
-/** Corre `callback` una vez, cuando haya sesión: enseguida si ya la hay. Devuelve cómo dejar de esperar. */
-function onceAuthenticated(callback: () => void): () => void {
-  if (useSessionStore.getState().status === 'authenticated') {
-    callback();
-    return () => {};
+// Un 4xx también es una respuesta (ya no está, la ruta no es válida) y reemplaza lo que se sabía. El 401 y el
+// 429 no dicen nada del dato, y sin conexión o con el servidor caído no se sabe nada nuevo: eso es un fallo.
+async function read<T>(path: string): Promise<Answer<T>> {
+  try {
+    return { data: await api.get<T>(path), error: null };
+  } catch (e) {
+    const error = toApiError(e);
+    const answered = error.status >= 400 && error.status < 500 && error.status !== 401 && error.status !== 429;
+    if (answered) return { data: null, error };
+    throw error;
   }
-  const stop = useSessionStore.subscribe(({ status }) => {
-    if (status !== 'authenticated') return;
-    stop();
-    callback();
-  });
-  return stop;
 }
 
-type QueryOptions = { keep?: boolean };
+type QueryOptions = {
+  /**
+   * Recuerda la última respuesta: al volver a la pantalla se ve al instante, mientras se pide de nuevo.
+   * Solo para datos públicos: dura lo que la pestaña y no distingue sesiones.
+   */
+  keep?: boolean;
+};
 
 /**
  * Para LEER al entrar a una pantalla. Solo GET: adentro llama a api.get().
@@ -57,100 +47,45 @@ type QueryOptions = { keep?: boolean };
  *
  *   const { data, loading, error } = useApiQuery<Product[]>('/products');
  *
- * Dos detalles de implementación: la ruta va como string y no como función
- * (una función inline cambia de identidad en cada render y dispararía el
- * request para siempre), y `loading` es derivado en vez de un useState, así
- * cambiar de ruta no muestra por un instante los datos de la anterior.
+ * Por dentro es TanStack Query: qué se reintenta y qué no está en
+ * lib/query-client.ts. Al salir de la pantalla el pedido no se cancela, a
+ * propósito: con `keep`, lo que llegue queda guardado para la vuelta.
  */
 export function useApiQuery<T>(path: string, { keep = false }: QueryOptions = {}) {
-  const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<Result<T> | null>(null);
+  const [endpoint, search = ''] = path.split('?');
+  // keep va en la clave: sin él se arranca de cero, aunque otra pantalla tenga guardado lo mismo.
+  const queryKey = [endpoint, search, { keep }];
+  const { data: answer, error: failure, refetch } = useQuery({ queryKey, queryFn: () => read<T>(path), gcTime: keep ? Infinity : 0 });
 
-  const key = `${attempt}|${path}`;
-
+  // La sesión venció: queda cargando y se vuelve a pedir solo al ingresar.
+  const waiting = failure?.status === 401;
+  const authenticated = useSessionStore((s) => s.status === 'authenticated');
   useEffect(() => {
-    // Descarta respuestas de una ruta que ya no se mira, y cubre el doble
-    // montaje de StrictMode en desarrollo. El request igual sigue viajando:
-    // cancelarlo es deuda técnica para después del MVP (docs/deuda-tecnica.md).
-    let active = true;
-    let stopWaiting = () => {};
+    if (waiting && authenticated) void refetch();
+  }, [waiting, authenticated, refetch]);
 
-    // useEffect no puede ser async: tiene que devolver la función de limpieza,
-    // no una promesa. Por eso la async va adentro.
-    async function load() {
-      try {
-        const data = await api.get<T>(path);
-        if (keep) keepResponse(path, data);
-        if (active) setResult({ key, data, error: null });
-      } catch (e) {
-        const error = toApiError(e);
-        // La sesión venció: queda cargando y se vuelve a pedir solo al ingresar.
-        if (error.status === 401) {
-          if (active) stopWaiting = onceAuthenticated(() => void load());
-          return;
-        }
-        // Lo guardado ya no existe en el servidor: se olvida, para que el 404 se vea.
-        if (keep && error.status === 404) kept.delete(path);
-        if (active) setResult({ key, data: null, error });
-      }
-    }
+  const data = answer?.data ?? null;
+  // Con algo para mostrar, un fallo al volver a pedirlo no tapa la pantalla.
+  const error = answer ? answer.error : waiting ? null : failure;
+  const loading = data === null && error === null;
 
-    void load();
-
-    return () => {
-      active = false;
-      stopWaiting();
-    };
-  }, [path, key, keep]);
-
-  const current = result?.key === key ? result : null;
-  const remembered = keep ? ((kept.get(path) as T | undefined) ?? null) : null;
-  const data = current?.data ?? remembered;
-  const reload = useCallback(() => setAttempt((n) => n + 1), []);
-
-  // Lo que se está mirando, para refresh.
-  const live = useRef({ key, path });
-  useLayoutEffect(() => {
-    live.current = { key, path };
-  }, [key, path]);
-  const lastRefresh = useRef(0);
-
-  // Vuelve a pedir lo mismo sin vaciar la pantalla. Devuelve si se pudo: si no, queda lo que había.
-  const refresh = useCallback(() => {
-    async function run(): Promise<boolean> {
-      const id = ++lastRefresh.current;
-      const { key, path } = live.current;
-      // Dos seguidos pueden contestar al revés: vale el último. Y solo si se sigue mirando lo mismo.
-      const settle = (next: Pick<Result<T>, 'data' | 'error'>) => {
-        if (id === lastRefresh.current) setResult((prev) => (prev?.key === key ? { key, ...next } : prev));
-      };
-
-      try {
-        settle({ data: await api.get<T>(path), error: null });
-        return true;
-      } catch (e) {
-        const error = toApiError(e);
-        if (error.status === 401) onceAuthenticated(() => void run());
-        // Sin conexión o con el servidor caído no se sabe nada nuevo. Lo demás es una respuesta: ya no está.
-        // El 429 tampoco dice nada del dato: solo que hubo muchos pedidos seguidos.
-        const answered = error.status >= 400 && error.status < 500 && error.status !== 401 && error.status !== 429;
-        if (answered) settle({ data: null, error });
-        return answered;
-      }
-    }
-
-    return run();
-  }, []);
+  // El keepPreviousData de la librería se pierde si el pedido falla, y una sesión vencida vaciaría la pantalla.
+  const [previousData, setPreviousData] = useState<T | null>(null);
+  if (!loading && data !== previousData) setPreviousData(data);
 
   return {
     data,
-    // Con algo guardado para mostrar, un fallo al volver a pedirlo no tapa la pantalla.
-    error: data === null ? (current?.error ?? null) : null,
-    loading: current === null && data === null,
+    error,
+    loading,
     /** Lo último que llegó, aunque sea de otra ruta: sirve para no vaciar la pantalla mientras carga la nueva. */
-    previousData: result?.data ?? null,
-    reload,
-    refresh,
+    previousData,
+    /** Empieza de cero: vacía la pantalla y vuelve a pedir. */
+    reload: () => {
+      void queryClient.resetQueries({ queryKey, exact: true });
+      setPreviousData(null);
+    },
+    /** Vuelve a pedir lo mismo sin vaciar la pantalla. Devuelve si el servidor contestó: si no, queda lo que había. */
+    refresh: async () => (await refetch()).isSuccess,
   };
 }
 
