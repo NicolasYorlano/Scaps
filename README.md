@@ -218,6 +218,8 @@ Variables de entorno:
 
 No hay que cargar `NODE_ENV=production`: con esa variable, `npm ci` omite las devDependencies y el build se queda sin Prisma ni Nest CLI. El seed tampoco va en el deploy, porque cada corrida pisa los productos de demo y la clave del admin.
 
+El límite de peticiones reconoce a cada cliente por `CF-Connecting-IP`, la cabecera del Cloudflare que Render tiene delante, y lleva la cuenta en la memoria de la instancia. Si cambia el hosting o se suma otra instancia, hay que revisarlo en `apps/api/src/common/rate-limit.guard.ts`.
+
 ### Frontend (Vercel)
 
 La app en producción está en **https://scaps-web.vercel.app**.

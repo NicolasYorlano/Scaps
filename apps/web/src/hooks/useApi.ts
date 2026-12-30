@@ -132,7 +132,8 @@ export function useApiQuery<T>(path: string, { keep = false }: QueryOptions = {}
         const error = toApiError(e);
         if (error.status === 401) onceAuthenticated(() => void run());
         // Sin conexión o con el servidor caído no se sabe nada nuevo. Lo demás es una respuesta: ya no está.
-        const answered = error.status >= 400 && error.status < 500 && error.status !== 401;
+        // El 429 tampoco dice nada del dato: solo que hubo muchos pedidos seguidos.
+        const answered = error.status >= 400 && error.status < 500 && error.status !== 401 && error.status !== 429;
         if (answered) settle({ data: null, error });
         return answered;
       }
