@@ -182,3 +182,53 @@ CF-Connecting-IP: 203.0.113.15
   "email": "nadie@scaps.dev",
   "password": "clave-equivocada"
 }
+
+### 16 · Recuperar la contraseña de un email sin cuenta → 204
+# Responde lo mismo que con un email registrado: si no, se podría averiguar
+# quién tiene cuenta. Para probarlo entero, mandalo con una cuenta tuya: sin las
+# variables GMAIL_*, el correo aparece en la consola de la API, con el enlace.
+POST {{host}}/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "nadie@scaps.dev"
+}
+
+### 17 · Recuperar la contraseña con un email inválido → 400
+POST {{host}}/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "no-es-un-email"
+}
+
+### 18 · Contraseña nueva con un enlace inventado → 401
+# `token` es lo que viene después de #token= en el enlace. El mensaje es el mismo
+# si el enlace venció o ya se usó.
+POST {{host}}/auth/reset-password
+Content-Type: application/json
+
+{
+  "token": "codigo-inventado",
+  "password": "otra-clave-segura"
+}
+
+### 19 · Contraseña nueva de 5 caracteres → 400
+# Es la misma regla que al registrarse. No gasta el enlace.
+POST {{host}}/auth/reset-password
+Content-Type: application/json
+
+{
+  "token": "codigo-inventado",
+  "password": "12345"
+}
+
+### 20 · Login con el email en mayúsculas → 200 + { user, token }
+# Es el usuario del caso 1: la API pasa a minúsculas todos los emails que recibe.
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "TEST-AUTH@SCAPS.DEV",
+  "password": "{{password}}"
+}

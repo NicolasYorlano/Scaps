@@ -12,7 +12,7 @@ import { toUserResponse, type UserResponse } from './user-response';
 
 // Costo del hash. Cada ronda duplica el trabajo: 10 son ~100ms, suficiente
 // para encarecer una fuerza bruta sin que el registro se sienta lento.
-const SALT_ROUNDS = 10;
+export const SALT_ROUNDS = 10;
 
 // Hash de descarte, generado con el mismo costo que los reales. Se compara
 // contra él cuando el email no existe: sin eso, ese camino responde ~75ms más
@@ -133,9 +133,10 @@ export class AuthService {
 
     // Entra a la cuenta que ya existía, y la contraseña se anula: el registro no
     // comprueba de quién es el email, así que la pudo haber elegido otra persona.
+    // También se cierran las sesiones que se hayan abierto con ella.
     return this.prisma.usuario.update({
       where: { id: usuario.id },
-      data: { google_id: googleId, password: null },
+      data: { google_id: googleId, password: null, sesiones_desde: new Date() },
     });
   }
 

@@ -50,11 +50,13 @@ export class GoogleService {
       throw rejected();
     }
 
-    const { sub, email, hd, name, given_name, family_name } = claims;
+    const { sub, hd, name, given_name, family_name } = claims;
+    // Como en los DTO: es la forma en que se guardan todos los emails.
+    const email = claims.email.toLowerCase();
     return {
       googleId: sub,
       email,
-      ownsEmail: email.toLowerCase().endsWith('@gmail.com') || Boolean(hd),
+      ownsEmail: email.endsWith('@gmail.com') || Boolean(hd),
       // Una cuenta de Google puede no tener nombre: queda lo de antes de la @.
       nombre: given_name || name || email.split('@')[0],
       apellido: family_name ?? '',

@@ -36,6 +36,13 @@ model Usuario {
   creado_en      DateTime @default(now())
   actualizado_en DateTime @updatedAt
 
+  // Recuperar la contraseña: la huella del código del último enlace, y desde cuándo corren su
+  // vencimiento y la espera para pedir otro.
+  recuperacion_hash String?   @unique
+  recuperacion_en   DateTime?
+  // Las sesiones iniciadas antes de este momento ya no valen.
+  sesiones_desde    DateTime?
+
   direcciones Direccion[]
   carrito     Carrito?
   ordenes     Orden[]
