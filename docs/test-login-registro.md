@@ -105,3 +105,9 @@ El admin entra solo con contraseña: si su email es de Google, al volver se lee 
 2. **Esperado**: aparece `/login` sin ningún error, y el botón se puede tocar de nuevo.
 3. Con una cuenta que nunca entró a Scaps, tocar "Cancelar" cuando Google pide permiso.
 4. **Esperado**: lo mismo, sin ningún error.
+
+### 3.12 Muchos intentos seguidos
+1. En `/login`, intentar ingresar 11 veces en menos de un minuto con una contraseña equivocada.
+2. **Esperado**: las primeras 10 dicen "Credenciales inválidas"; la última, "Demasiados intentos seguidos. Esperá un minuto y volvé a intentar".
+3. Esperar un minuto e ingresar con la contraseña correcta.
+4. **Esperado**: entra normalmente.

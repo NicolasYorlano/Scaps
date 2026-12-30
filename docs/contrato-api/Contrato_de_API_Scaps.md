@@ -55,7 +55,9 @@ Los recursos que no paginan (el carrito, una ficha) devuelven el objeto directo,
 
 `message` es un string o un arreglo de strings (cuando la validación de entrada falla en varios campos a la vez).
 
-**Códigos de estado que se usan.** `200` OK · `201` creado · `204` sin contenido · `400` request inválido · `401` sin autenticar (token faltante o vencido) · `403` sin permiso (rol) · `404` no encontrado · `409` conflicto (ej. email ya registrado, stock insuficiente) · `503` Google no responde (solo en `POST /auth/google`).
+**Códigos de estado que se usan.** `200` OK · `201` creado · `204` sin contenido · `400` request inválido · `401` sin autenticar (token faltante o vencido) · `403` sin permiso (rol) · `404` no encontrado · `409` conflicto (ej. email ya registrado, stock insuficiente) · `429` demasiadas peticiones seguidas · `503` Google no responde (solo en `POST /auth/google`).
+
+**Límite de peticiones.** Se cuenta por minuto, por IP y por endpoint: hasta 10 en `POST /auth/login`, `POST /auth/register` y `POST /auth/google`, y hasta 300 en el resto. Al pasarse, ese endpoint responde `429` durante un minuto; `Retry-After` dice cuántos segundos faltan.
 
 **CORS.** El backend acepta el origen del frontend (Vercel) — es la única config extra por separar los despliegues, ya prevista en el plan. **Tiene que aceptar también los previews de Pull Request**, que Vercel publica en una URL distinta por cada PR: si solo se permite el dominio de producción, quien revise un PR va a comer un error de CORS en todas las llamadas. Se resuelve permitiendo el patrón de los previews, no una URL fija. No afecta las formas de este contrato.
 

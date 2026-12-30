@@ -169,3 +169,16 @@ Content-Type: application/json
   "code_verifier": "clave-de-prueba",
   "redirect_uri": "http://localhost:5173/login"
 }
+
+### 15 · Once ingresos seguidos → 401 los primeros 10, después 429
+# Mandalo 11 veces en menos de un minuto. El tope es por cliente y lo identifica
+# CF-Connecting-IP, que en producción pone Cloudflare: con una IP de prueba, vos
+# no te quedás sin poder ingresar.
+POST {{host}}/auth/login
+Content-Type: application/json
+CF-Connecting-IP: 203.0.113.15
+
+{
+  "email": "nadie@scaps.dev",
+  "password": "clave-equivocada"
+}

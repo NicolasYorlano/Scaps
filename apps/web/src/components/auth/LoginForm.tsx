@@ -88,7 +88,7 @@ export default function LoginForm({ initialEmail = '', credentialsHelp, children
 
       {/* Login no indica cuál de los dos campos falló a propósito —
           el backend usa el mismo mensaje para email inexistente y
-          contraseña incorrecta (ver docs/deuda-tecnica.md). */}
+          contraseña incorrecta (así nadie averigua qué emails tienen cuenta). */}
       <TextField
         id="password"
         label="Contraseña"

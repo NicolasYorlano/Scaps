@@ -42,18 +42,6 @@ Cada entrada apunta a dónde se decidió. La fuente de verdad sigue siendo ese d
 
 ---
 
-## API sin rate limiting
-
-**Hoy:** ningún endpoint limita cuántas peticiones acepta de un mismo cliente. `POST /auth/login`, `POST /auth/register` y `POST /auth/google` se pueden llamar sin tope.
-
-**Lo correcto:** [`@nestjs/throttler`](https://docs.nestjs.com/security/rate-limiting), con un límite global holgado y uno más estricto sobre los endpoints de autenticación.
-
-**Por qué no ahora:** hasta la salida a producción no hay tráfico real —el consumo es el del equipo y el de la demo—, así que el límite no protegería de nada y suma una dependencia, en contra del principio de stack mínimo del plan. Mientras tanto el riesgo queda acotado: la fuerza bruta contra una clave choca con el mínimo de 8 caracteres y con el costo del hash (bcrypt en 10 rondas, ~75 ms por intento, unos 13 por segundo), y la enumeración de emails ya está cerrada por los dos canales —el mensaje de error es idéntico para email inexistente y clave incorrecta, y desde el arreglo del hash de descarte el tiempo de respuesta también—.
-
-**Decidido en:** revisión de la tarjeta *"[auth] Registro, login y datos del usuario actual"* (Sprint 1).
-
----
-
 ## Sin restablecimiento de contraseña
 
 **Hoy:** quien olvida su contraseña no puede recuperar la cuenta. No hay endpoint, pantalla ni envío de emails, y el login no ofrece *"¿Olvidaste tu contraseña?"*: la única salida es registrarse de nuevo con otro email. Hay dos excepciones: quien se registró con un Gmail, que vuelve a entrar a la misma cuenta con *"Continuar con Google"*, y el admin, porque `npm run seed` vuelve a sincronizar su contraseña con `ADMIN_PASSWORD` (y, de paso, devuelve los productos de demo a sus valores del seed).
@@ -66,7 +54,7 @@ Cada entrada apunta a dónde se decidió. La fuente de verdad sigue siendo ese d
 
 - Hay cuentas sin contraseña: las que ingresan con Google. Hay que decidir si el enlace les crea una o si el email les avisa que entran con ese botón.
 - `forgot-password` tiene que responder igual, en texto y en tiempo, exista o no el email. Si no, reabre la enumeración de cuentas que el login ya cerró.
-- Depende de la entrada *API sin rate limiting*: un endpoint que envía emails sin tope sirve para inundar una casilla ajena y agotar la cuota del proveedor.
+- El límite de peticiones de la API cuenta por IP. `forgot-password` necesita además uno **por email**: sin él, cambiando de IP se puede inundar una casilla ajena y agotar la cuota del proveedor.
 - Cambiar la contraseña no cierra las sesiones abiertas: el JWT no tiene estado en el servidor, así que un token ya emitido sigue valiendo hasta su vencimiento (2 horas).
 
 **Decidido en:** revisión de UX de las pantallas de login y registro, octubre de 2026.
