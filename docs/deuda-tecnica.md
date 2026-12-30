@@ -20,28 +20,6 @@ Cada entrada apunta a dónde se decidió. La fuente de verdad sigue siendo ese d
 
 ---
 
-## Optimización de peticiones asíncronas
-
-**Hoy:** `useApiQuery` es un hook propio de ~50 líneas construido sobre `fetch`, y le faltan dos cosas.
-
-- **No cancela.** Cuando una pantalla se desmonta o cambia de ruta, descarta la respuesta con un flag (`active`) pero el request sigue viajando hasta el final. El flag evita la *race condition* visible —que una respuesta vieja pise la pantalla—; lo que queda es desperdicio de red.
-- **No gestiona el estado del servidor.** Sin caché: solo el catálogo y la ficha recuerdan su última respuesta (opción `keep`), para verse al instante al volver, y aun así la vuelven a pedir; el resto de las pantallas pide todo de nuevo. Sin reintentos automáticos ante un fallo puntual —lo que en Render, que tarda entre 30 y 60 segundos en despertar, es justo lo que más se nota— y sin deduplicación, así que dos componentes que piden el mismo dato disparan dos requests.
-
-**Lo correcto:** migrar la capa de red a [TanStack Query](https://tanstack.com/query). Resuelve la cancelación por su cuenta —le pasa un `signal` a la función de fetch— y encima suma caché, reintentos y deduplicación, que es lo que un hook propio no va a cubrir sin volverse una librería en miniatura. Si se hace esto, **el parche de abajo deja de tener sentido**: no hay que implementarlo.
-
-**Parche, si hace falta antes:** `AbortController` y su `signal` dentro del `useEffect` de `useApiQuery`. Cubre solo la cancelación, no el resto. Es la solución barata si el problema aprieta antes de que haya tiempo para la migración.
-
-**Por qué no ahora:** lo que falta no produce un bug visible, y las dos salidas son caras en el momento equivocado. TanStack es una dependencia nueva y el plan fija *stack mínimo* (principio 5: solo entra la tecnología que aporta un valor claro), así que su adopción es una decisión de equipo, no un detalle de implementación; además obliga a tocar todas las pantallas que ya consumen el hook.
-
-**Dos trampas, valen para las dos salidas:**
-
-- Un request abortado entra por el `catch` del `fetch` en `apps/web/src/lib/api.ts`, que hoy traduce todo a *"No se pudo conectar con el servidor"*. Sin detectar el `AbortError`, navegar entre pantallas va a mostrar un error de conexión falso.
-- Cancelar no es poner un timeout. Render tarda entre 30 y 60 segundos en despertar: un corte por tiempo rompería la primera llamada del día.
-
-**Decidido en:** revisión del cliente HTTP del frontend (Sprint 1).
-
----
-
 ## El registro no comprueba de quién es el email
 
 **Hoy:** `POST /auth/register` crea la cuenta con cualquier email, sin comprobar que sea de quien la crea. Tiene dos consecuencias:

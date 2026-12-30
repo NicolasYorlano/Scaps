@@ -45,6 +45,7 @@ Prioriza un único lenguaje (TypeScript) de punta a punta.
 | 3D | React Three Fiber (R3F) + drei, sobre Three.js | Visor de solo visualización: cargar un modelo y rotarlo. |
 | Estilos | Tailwind CSS | Maquetado veloz. |
 | Estado | Zustand | — |
+| Lecturas de la API | TanStack Query | Recuerda lo ya visto y reintenta un corte. El carrito y la sesión siguen en Zustand. |
 | Backend | NestJS | Implementación propia. Mismo lenguaje (TypeScript) que el frontend. |
 | Base de datos | PostgreSQL | Gestionada en Neon, plan gratuito. Un proyecto para producción y uno de desarrollo por integrante, para aislar los cupos. |
 | ORM | Prisma | Tipado de punta a punta y migraciones simples. |

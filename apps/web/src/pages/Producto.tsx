@@ -27,7 +27,7 @@ export default function Producto() {
   const catalog = catalogPath(useLocation().state);
   const navigationType = useNavigationType();
   // keep: una ficha ya vista aparece al instante, mientras se vuelve a pedir.
-  const { data, error, loading, reload } = useApiQuery<ProductDetail>(`/products/${encodeURIComponent(slug)}`, { keep: true });
+  const { data, error, loading, reload, refresh } = useApiQuery<ProductDetail>(`/products/${encodeURIComponent(slug)}`, { keep: true });
   // El tope para agregar depende de lo que ya hay en el carrito: pudo cambiar en otra pestaña.
   useCartRefresh();
 
@@ -122,7 +122,7 @@ export default function Producto() {
                 </p>
               )}
               {/* key: al pasar a otra ficha, la cantidad y los avisos arrancan de cero. */}
-              <PurchaseBlock key={product.slug} product={product} onStale={reload} />
+              <PurchaseBlock key={product.slug} product={product} onStale={() => void refresh()} />
             </ProductLayout>
           ) : (
             <ProductSkeleton />
