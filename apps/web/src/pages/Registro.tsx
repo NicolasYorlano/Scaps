@@ -8,7 +8,7 @@ import SubmitButton from '@/components/ui/SubmitButton';
 import TextField from '@/components/ui/TextField';
 import { textLinkClassName } from '@/components/ui/text-styles';
 import { api } from '@/lib/api';
-import { emailError, focusField } from '@/lib/forms';
+import { emailError, focusField, newPasswordError, PASSWORD_HINT } from '@/lib/forms';
 import { GOOGLE_HELP } from '@/lib/auth/google';
 import { returnPath } from '@/lib/auth/login-redirect';
 import { useApiAction } from '@/hooks/useApi';
@@ -21,8 +21,6 @@ interface RegisterArgs {
   email: string;
   password: string;
 }
-
-const MIN_PASSWORD_LENGTH = 8;
 
 // En el orden de la pantalla: el foco va al primer campo con error.
 const FIELDS = ['nombre', 'apellido', 'email', 'password'] as const;
@@ -57,10 +55,7 @@ export default function Registro() {
     nombre: nombre === '' ? 'Ingresá tu nombre' : null,
     apellido: apellido === '' ? 'Ingresá tu apellido' : null,
     email: emailError(email),
-    password:
-      password.length < MIN_PASSWORD_LENGTH
-        ? `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres`
-        : null,
+    password: newPasswordError(password),
   };
   const shown = submitAttempted ? errors : null;
 
@@ -142,7 +137,7 @@ export default function Registro() {
           value={password}
           onChange={setPassword}
           error={shown?.password}
-          hint={`Mínimo ${MIN_PASSWORD_LENGTH} caracteres`}
+          hint={PASSWORD_HINT}
         >
           <ShowPasswordToggle
             checked={showPassword}

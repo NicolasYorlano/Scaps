@@ -1,6 +1,6 @@
-# Cómo probar Login y Registro
+# Cómo probar Login, Registro y Recuperar la contraseña
 
-Guía para probar `/login` y `/registro` desde el navegador, contra tu propia base de Neon.
+Guía para probar `/login`, `/registro`, `/recuperar` y `/restablecer` desde el navegador, contra tu propia base de Neon.
 
 ## 1. Preparar tu entorno
 
@@ -13,6 +13,7 @@ Crear los archivos `apps/api/.env` y `apps/web/.env`, no vienen en el repo (est�
    - `JWT_SECRET`: cualquier string largo y aleatorio (no hace falta que sea memorable, solo que exista).
    - `ADMIN_EMAIL` / `ADMIN_PASSWORD`: los que quieras para el usuario admin del seed.
    - `GOOGLE_CLIENT_SECRET` y las seis `STORAGE_*`: te las pasan por mensaje privado. Sin ellas la API no arranca (ver "Variables de entorno" en el README).
+   - `GMAIL_*`: dejá las tres vacías. Así los correos no salen y aparecen en la consola de la API.
 2. `apps/web/.env`: copiá `apps/web/.env.example` a `apps/web/.env` — los valores por defecto ya sirven para local, no hace falta tocarlos. Si tu `.env` es anterior al ingreso con Google, sumale `VITE_GOOGLE_CLIENT_ID`: sin ella, el botón no aparece.
 3. Desde la raíz del repo: `npm install`.
 4. Crear las tablas y los datos iniciales en tu Neon (desde `apps/api`):
@@ -111,3 +112,37 @@ El admin entra solo con contraseña: si su email es de Google, al volver se lee 
 2. **Esperado**: las primeras 10 dicen "Credenciales inválidas"; la última, "Demasiados intentos seguidos. Esperá un minuto y volvé a intentar".
 3. Esperar un minuto e ingresar con la contraseña correcta.
 4. **Esperado**: entra normalmente.
+
+### 3.13 Recuperar la contraseña
+1. Con una cuenta creada en `/registro` y la sesión cerrada, ir a `/login`, escribir su email y tocar "¿Olvidaste tu contraseña?".
+2. **Esperado**: abre `/recuperar` con el email ya escrito.
+3. Tocar "Enviar enlace".
+4. **Esperado**: aparece "Revisá tu email" y, en la consola de la API, el correo con su enlace.
+5. Abrir el enlace en otra pestaña, elegir una contraseña nueva y guardarla.
+6. **Esperado**: pasa a `/login`, que dice "Listo, ya cambiaste tu contraseña. Ingresá con la nueva."
+7. Ingresar con la nueva.
+8. **Esperado**: entra, y la primera pestaña también. La contraseña vieja ya no sirve.
+
+### 3.14 Un enlace que ya no sirve
+1. Abrir otra vez el enlace de 3.13, escribir una contraseña y guardarla.
+2. **Esperado**: "Este enlace ya no sirve", con un botón para pedir otro. Pasa lo mismo a los 30 minutos y con un enlace al que le siguió otro más nuevo.
+
+### 3.15 Cuándo no sale el correo
+1. En `/recuperar`, pedir el enlace para un email sin cuenta.
+2. **Esperado**: la misma pantalla "Revisá tu email", y nada en la consola. Así nadie averigua qué emails tienen cuenta. Con el email del admin pasa lo mismo: su contraseña se cambia con el seed.
+3. Pedirlo dos veces seguidas para una cuenta que existe, con "Probar con otro email".
+4. **Esperado**: un solo correo en la consola. El siguiente sale recién a los 5 minutos.
+
+### 3.16 Una cuenta de Google
+1. Con una cuenta creada con "Continuar con Google", pedir el enlace y elegir una contraseña.
+2. **Esperado**: entra con esa contraseña, y "Continuar con Google" sigue llevando a la misma cuenta.
+
+### 3.17 Las sesiones abiertas se cierran
+1. Ingresar con la misma cuenta en una ventana de incógnito y, desde la ventana normal, cambiar la contraseña con el enlace.
+2. En la de incógnito, recargar la página y abrir el carrito.
+3. **Esperado**: la sesión se cerró: aparece `/login`, que dice "Tu sesión venció. Ingresá de nuevo para seguir."
+
+### 3.18 Recuperar la contraseña desde Finalizar compra
+1. Sin sesión, agregar una gorra, tocar "Finalizar compra" en el carrito y, en `/login`, "¿Olvidaste tu contraseña?".
+2. Pedir el enlace, abrirlo en otra pestaña, cambiar la contraseña e ingresar ahí.
+3. **Esperado**: la primera pestaña sigue sola a `/pedido`, con la gorra.

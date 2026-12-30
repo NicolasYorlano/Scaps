@@ -39,8 +39,8 @@ export function sentence(message: string): string {
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
-// Su 401 habla de la contraseña o de la cuenta de Google, no de la sesión: salen sin token.
-const LOGIN_PATHS = ['/auth/login', '/auth/google'];
+// Su 401 habla de la contraseña, de la cuenta de Google o del enlace del correo, no de la sesión: salen sin token.
+const LOGIN_PATHS = ['/auth/login', '/auth/google', '/auth/reset-password'];
 
 let handleSessionExpired = () => {};
 

@@ -42,22 +42,20 @@ Cada entrada apunta a dónde se decidió. La fuente de verdad sigue siendo ese d
 
 ---
 
-## Sin restablecimiento de contraseña
+## El registro no comprueba de quién es el email
 
-**Hoy:** quien olvida su contraseña no puede recuperar la cuenta. No hay endpoint, pantalla ni envío de emails, y el login no ofrece *"¿Olvidaste tu contraseña?"*: la única salida es registrarse de nuevo con otro email. Hay dos excepciones: quien se registró con un Gmail, que vuelve a entrar a la misma cuenta con *"Continuar con Google"*, y el admin, porque `npm run seed` vuelve a sincronizar su contraseña con `ADMIN_PASSWORD` (y, de paso, devuelve los productos de demo a sus valores del seed).
+**Hoy:** `POST /auth/register` crea la cuenta con cualquier email, sin comprobar que sea de quien la crea. Tiene dos consecuencias:
 
-**Lo correcto:** restablecimiento por email, en dos pasos. `POST /auth/forgot-password` recibe el email y, si la cuenta existe, envía un enlace con un token aleatorio de un solo uso y vencimiento corto, del que la base guarda solo el hash. `POST /auth/reset-password` recibe ese token y la contraseña nueva, y lo consume. En el frontend, el enlace en el login y dos pantallas: pedir el enlace y elegir la contraseña nueva.
+- Quien lo escribe mal no puede recuperar su contraseña: el enlace le llega a otra persona, o a nadie.
+- Con cuentas inventadas se pueden gastar los 500 correos por día que deja mandar Gmail, y hasta el día siguiente nadie recupera la suya. El límite por IP y la espera de 5 minutos por cuenta lo frenan, no lo impiden.
 
-**Por qué no ahora:** no está en el contrato de API ni en el alcance comprometido del MVP, y no es un agregado aislado: exige enviar emails. Eso pide un proveedor de correo transaccional —una dependencia nueva, en contra del principio de stack mínimo del plan— y un dominio propio para que esos correos no terminen en spam, que hoy no hay. Mientras la tienda sea una demo sin checkout ni órdenes, lo único que se pierde con una cuenta es su carrito.
+**Lo correcto:** confirmar el email al registrarse, con un enlace como el de recuperar la contraseña. Eso resuelve lo primero. Para lo segundo hace falta además un tope por día, por cuenta y por IP: la confirmación también manda un correo por cuenta.
 
-**Cuatro trampas:**
+**Por qué no ahora:** pide otro campo en el modelo de datos y otro endpoint en el contrato, y suma un paso justo antes de la primera compra. Mientras la tienda sea una demo sin pagos ni envíos, lo único que se pierde con una cuenta es su carrito.
 
-- Hay cuentas sin contraseña: las que ingresan con Google. Hay que decidir si el enlace les crea una o si el email les avisa que entran con ese botón.
-- `forgot-password` tiene que responder igual, en texto y en tiempo, exista o no el email. Si no, reabre la enumeración de cuentas que el login ya cerró.
-- El límite de peticiones de la API cuenta por IP. `forgot-password` necesita además uno **por email**: sin él, cambiando de IP se puede inundar una casilla ajena y agotar la cuota del proveedor.
-- Cambiar la contraseña no cierra las sesiones abiertas: el JWT no tiene estado en el servidor, así que un token ya emitido sigue valiendo hasta su vencimiento (2 horas).
+**Una trampa:** las cuentas que ya existen quedarían sin confirmar, y hay que decidir qué pasa con ellas. A las que ingresan con Google no hace falta pedírselo: su email ya lo comprobó Google.
 
-**Decidido en:** revisión de UX de las pantallas de login y registro, octubre de 2026.
+**Decidido en:** implementación de recuperar la contraseña, diciembre de 2026.
 
 ---
 

@@ -22,7 +22,7 @@ export default function NavLinks({ onNavigate, showName }: Props) {
   const user = useSessionStore((s) => s.user);
   const clearSession = useSessionStore((s) => s.clearSession);
   // La ruta a la que volver después de ingresar (ver login-redirect): el carrito, o la que ya
-  // viaja entre /login y /registro.
+  // viaja entre /login, /registro y /recuperar.
   const location = useLocation();
   const redirectState: unknown = location.pathname === '/carrito' ? loginState(location) : location.state;
 
