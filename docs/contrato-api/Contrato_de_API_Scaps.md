@@ -20,13 +20,15 @@ El token se obtiene en `POST /auth/login`, `POST /auth/register` o `POST /auth/g
 
 **Por qué `localStorage` y no en memoria.** Guardarlo solo en memoria lo pierde en cada recarga de página, y eso rompe el checkout: Mercado Pago Checkout Pro redirige al usuario fuera del sitio y lo trae de vuelta con una carga completa, así que la página de retorno quedaría deslogueada y no podría consultar `GET /orders/:id` para mostrar el estado de la orden. El costo es la exposición a XSS; se acota con el vencimiento corto de 2 horas, y la superficie es chica porque la app no renderiza contenido cargado por usuarios.
 
-No hay logout en el servidor: al ser un JWT sin estado, cerrar sesión es borrar el token del cliente. La alternativa con cookie `httpOnly` y esquema *access + refresh* está registrada en [deuda técnica](../deuda-tecnica.md).
+No hay logout en el servidor: cerrar sesión es borrar el token del cliente. Antes de las 2 horas, un token deja de valer (`401`) si después de emitirlo la cuenta cambió la contraseña con `POST /auth/reset-password` o se unió a una de Google. La alternativa con cookie `httpOnly` y esquema *access + refresh* está registrada en [deuda técnica](../deuda-tecnica.md).
 
 **Roles.** Cada endpoint indica quién puede llamarlo:
 
 - **Público** — sin token.
 - **Autenticado** — cualquier usuario logueado (token válido).
 - **Admin** — usuario con `es_admin = true`. Devuelve `403` si un usuario común lo llama.
+
+**Emails.** Se guardan y se comparan siempre en minúsculas: `Juan@mail.com` y `juan@mail.com` son la misma cuenta.
 
 **Dinero.** Los montos (`precio`, `total`, `precio_unitario`, `subtotal`) viajan como **string decimal** (ej. `"15999.00"`), no como número, para no arrastrar los errores de redondeo del `float` de JSON. El backend usa `decimal` en la base (ver modelo de datos); el string preserva esa exactitud de punta a punta.
 
@@ -57,7 +59,7 @@ Los recursos que no paginan (el carrito, una ficha) devuelven el objeto directo,
 
 **Códigos de estado que se usan.** `200` OK · `201` creado · `204` sin contenido · `400` request inválido · `401` sin autenticar (token faltante o vencido) · `403` sin permiso (rol) · `404` no encontrado · `409` conflicto (ej. email ya registrado, stock insuficiente) · `429` demasiadas peticiones seguidas · `503` Google no responde (solo en `POST /auth/google`).
 
-**Límite de peticiones.** Se cuenta por minuto, por IP y por endpoint: hasta 10 en `POST /auth/login`, `POST /auth/register` y `POST /auth/google`, y hasta 300 en el resto. Al pasarse, ese endpoint responde `429` durante un minuto; `Retry-After` dice cuántos segundos faltan.
+**Límite de peticiones.** Se cuenta por minuto, por IP y por endpoint: hasta 10 en cada `POST` de `/auth` y hasta 300 en el resto. Al pasarse, ese endpoint responde `429` durante un minuto; `Retry-After` dice cuántos segundos faltan.
 
 **CORS.** El backend acepta el origen del frontend (Vercel) — es la única config extra por separar los despliegues, ya prevista en el plan. **Tiene que aceptar también los previews de Pull Request**, que Vercel publica en una URL distinta por cada PR: si solo se permite el dominio de producción, quien revise un PR va a comer un error de CORS en todas las llamadas. Se resuelve permitiendo el patrón de los previews, no una URL fija. No afecta las formas de este contrato.
 
@@ -76,6 +78,8 @@ Los recursos que no paginan (el carrito, una ficha) devuelven el objeto directo,
 | `POST /auth/register` | Público | Registrar un cliente |
 | `POST /auth/login` | Público | Iniciar sesión |
 | `POST /auth/google` | Público | Ingresar o registrarse con Google |
+| `POST /auth/forgot-password` | Público | Mandar por correo el enlace para elegir otra contraseña |
+| `POST /auth/reset-password` | Público | Guardar la contraseña nueva, con el código de ese enlace |
 | `GET /auth/me` | Autenticado | Datos del usuario actual |
 | `GET /products` | Público | Catálogo (búsqueda, filtros, orden, paginado) |
 | `GET /products/featured` | Público | Producto destacado de la landing |
@@ -183,12 +187,46 @@ Ingresa con una cuenta de Google. Si la persona todavía no tiene cuenta en Scap
 **Notas**
 - La cuenta se reconoce por el identificador que Google le da a la persona (`google_id`), que no cambia aunque cambie su email. No se devuelve en ninguna respuesta.
 - Al volver a ingresar no se pisan el nombre ni el email que la cuenta ya tenía.
-- Una cuenta creada con Google no tiene contraseña: `POST /auth/login` le responde siempre `401`.
-- **Si el email ya tiene una cuenta con contraseña**, la persona entra a esa misma cuenta y la contraseña se anula. El registro no comprueba de quién es el email: si la contraseña siguiera valiendo, quien se hubiera registrado con un email ajeno podría seguir entrando.
+- Una cuenta creada con Google no tiene contraseña: `POST /auth/login` le responde `401`. Si la persona elige una con `POST /auth/reset-password`, después entra de las dos formas.
+- **Si el email ya tiene una cuenta con contraseña**, la persona entra a esa misma cuenta, la contraseña se anula y las sesiones que tenía abiertas se cierran. El registro no comprueba de quién es el email: si la contraseña siguiera valiendo, quien se hubiera registrado con un email ajeno podría seguir entrando.
 - Lo anterior vale solo si Google garantiza que el email es de la persona: los de `@gmail.com` y los de organizaciones que los administran con Google. Si no, `409`.
 - `409` también si la cuenta es de un administrador, que ingresa solo con contraseña, o si el email es de una cuenta unida a otra cuenta de Google.
 - `401` si el código venció, ya se usó o no es de Google, o si Google no verificó el email.
 - `503` si Google no responde, o si rechaza las credenciales de Scaps.
+
+### `POST /auth/forgot-password` · Público
+
+Manda por correo un enlace para elegir otra contraseña, si hay una cuenta con ese email.
+
+**Request**
+```json
+{ "email": "juan@mail.com" }
+```
+
+**Response** `204`, sin cuerpo. `400` si el email no es válido.
+
+**Notas**
+- **Responde lo mismo, y tarda lo mismo, exista o no la cuenta.** Si no, se podría averiguar qué emails están registrados. Por eso tampoco avisa si el correo no se pudo mandar.
+- El enlace lleva a `/restablecer#token=…` en el frontend. Vale por 30 minutos y se usa una sola vez. Si se pide otro, el anterior deja de valer.
+- Cada cuenta recibe un correo cada 5 minutos, como máximo.
+- También le llega a quien entra con Google. A un administrador no: su contraseña se cambia con el *seed*.
+
+### `POST /auth/reset-password` · Público
+
+Guarda la contraseña nueva y cierra las sesiones abiertas de la cuenta.
+
+**Request**
+```json
+{ "token": "Zk3vT9qLw2XbN7sRf0uYc8...", "password": "otra-clave-segura" }
+```
+
+`token` es el código del enlace: lo que viene después de `#token=`.
+
+**Response** `204`, sin cuerpo. No inicia sesión: la persona ingresa después con la contraseña nueva.
+
+**Notas**
+- `400` si la contraseña tiene menos de 8 caracteres. El enlace no se gasta: se puede volver a probar.
+- `401` si el enlace venció, ya se usó o es inventado.
 
 ### `GET /auth/me` · Autenticado
 

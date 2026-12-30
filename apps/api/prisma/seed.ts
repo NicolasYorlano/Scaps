@@ -114,7 +114,8 @@ const PRODUCTOS: ProductoSeed[] = [
 ];
 
 async function seedAdmin() {
-  const email = process.env.ADMIN_EMAIL;
+  // En minúsculas, como guarda y busca los emails toda la API.
+  const email = process.env.ADMIN_EMAIL?.toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
 
   if (!email || !password) {

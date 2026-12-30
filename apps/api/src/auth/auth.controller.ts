@@ -2,10 +2,13 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Post, UseGuards } from '@n
 import { Throttle } from '@nestjs/throttler';
 import { AuthService, type AuthResult } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { GoogleDto } from './dto/google.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { PasswordResetService } from './password-reset.service';
 import type { UserResponse } from './user-response';
 
 // Por minuto y por cliente. El hash de la contraseña es lento a propósito: sin tope, uno solo frena toda la API.
@@ -15,7 +18,10 @@ const SIGN_IN_LIMIT = { default: { limit: 10 } };
 // necesita en tiempo de ejecución, y un import de tipo se borra al compilar.
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly passwordReset: PasswordResetService,
+  ) {}
 
   @Post('register')
   @Throttle(SIGN_IN_LIMIT)
@@ -38,6 +44,21 @@ export class AuthController {
   @Throttle(SIGN_IN_LIMIT)
   google(@Body() dto: GoogleDto): Promise<AuthResult> {
     return this.auth.google(dto);
+  }
+
+  // Responde lo mismo exista o no la cuenta: no revela quién está registrado.
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle(SIGN_IN_LIMIT)
+  forgotPassword(@Body() dto: ForgotPasswordDto): void {
+    this.passwordReset.requestLink(dto.email);
+  }
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle(SIGN_IN_LIMIT)
+  resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
+    return this.passwordReset.reset(dto);
   }
 
   // Devuelve el usuario actual. Todo el trabajo lo hizo el guard.

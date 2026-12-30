@@ -52,6 +52,8 @@ También las seis de almacenamiento (`STORAGE_*`), con las que la API sube los a
 
 Y las dos del ingreso con Google, sin las que tampoco arranca: `GOOGLE_CLIENT_ID` ya viene completa en el ejemplo, y `GOOGLE_CLIENT_SECRET` te la pasa por mensaje privado quien administra el proyecto de Google Cloud (ver [Ingreso con Google](#ingreso-con-google-google-cloud)).
 
+Las tres de los correos (`GMAIL_*`) van vacías: en tu máquina el correo no sale y se muestra en la consola de la API, con su enlace. Ese enlace se arma con `FRONTEND_URL`, que ya viene completa en el ejemplo y sin la que la API no arranca.
+
 Las dos del frontend ya vienen completas en su ejemplo. Sin `VITE_GOOGLE_CLIENT_ID`, el botón de Google no aparece.
 
 ---
@@ -214,6 +216,8 @@ Variables de entorno:
 - `CORS_ORIGIN=https://scaps-web.vercel.app,https://scaps-*-nicolas-yorlano.vercel.app`: la producción de Vercel y todos sus previews. El `*` reemplaza un tramo sin puntos.
 - Las seis de almacenamiento: `STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY` y `STORAGE_SECRET_KEY` con el token de producción de R2 (`scaps-api-prod`), `STORAGE_BUCKET=scaps-assets`, `STORAGE_PUBLIC_URL` (la base pública del bucket, sin barra al final) y `STORAGE_KEY_PREFIX=prod/`.
 - `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`: las del cliente de producción (ver [Ingreso con Google](#ingreso-con-google-google-cloud)).
+- `FRONTEND_URL=https://scaps-web.vercel.app`: a dónde lleva el enlace de los correos.
+- `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` y `GMAIL_REFRESH_TOKEN`: el permiso para mandar correos (ver [Correos](#correos-gmail)).
 - `NODE_VERSION=24.14.1`.
 
 No hay que cargar `NODE_ENV=production`: con esa variable, `npm ci` omite las devDependencies y el build se queda sin Prisma ni Nest CLI. El seed tampoco va en el deploy, porque cada corrida pisa los productos de demo y la clave del admin.
@@ -256,6 +260,14 @@ El ingreso con Google usa el proyecto **Scaps** de [Google Cloud](https://consol
 - El proyecto queda en modo **Testing**: para un ingreso que solo pide nombre y email, igual puede entrar cualquier persona.
 - En producción, la página de Google dice "Ir a scaps-web.vercel.app" y no "Scaps". Para que muestre el nombre hay que verificar la marca ante Google, con un dominio propio y una política de privacidad publicada.
 - Google borra los clientes que pasan seis meses sin uso. Avisa por email 30 días antes.
+
+### Correos (Gmail)
+
+Los correos salen del Gmail de Scaps, por la API de Gmail: el plan gratuito de Render bloquea los puertos de correo (SMTP). El permiso es de un proyecto aparte de Google Cloud, **personal-mode-app**, que solo puede manejar esa cuenta.
+
+- **Si se cambia la contraseña de ese Gmail, los correos dejan de salir.** Hay que sacar otro `GMAIL_REFRESH_TOKEN` y cargarlo en Render.
+- La web no avisa si dejan de salir. Se ve en el log de Render: "Los correos no van a salir" al arrancar, o "No se pudo mandar el enlace" con cada pedido.
+- Gmail deja mandar 500 correos por día, y cada uno queda en **Enviados** con su enlace.
 
 ---
 
