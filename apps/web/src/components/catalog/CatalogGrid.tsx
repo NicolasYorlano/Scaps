@@ -1,7 +1,7 @@
 import CatalogCard, { CatalogCardSkeleton } from './CatalogCard';
 import { buttonClassName } from '@/components/ui/button';
 import Spinner from '@/components/ui/Spinner';
-import type { LoadMore } from '@/hooks/catalog/useLoadMore';
+import type { LoadMore } from '@/hooks/catalog/useCatalog';
 import { focusField } from '@/lib/forms';
 import type { ProductCard } from '@/types/product';
 
@@ -20,21 +20,17 @@ type Props = {
   /** Son los resultados anteriores: los nuevos están en camino. */
   busy: boolean;
   linkState: unknown;
-  /** La página que sigue; null si no quedan más. */
-  nextPage: number | null;
   more: LoadMore;
   /** Cuántos se ven, y de cuántos. */
   footer: string;
 };
 
 /** Las cards del catálogo, con Cargar más y el total al pie. */
-export default function CatalogGrid({ products, busy, linkState, nextPage, more, footer }: Props) {
-  async function loadNext(page: number) {
-    const loaded = await more.loadMore(page);
+export default function CatalogGrid({ products, busy, linkState, more, footer }: Props) {
+  async function loadNext() {
+    const complete = await more.load();
     // Era la última tanda: el botón desaparece y el foco va al pie, en vez de perderse.
-    if (loaded && loaded.page >= loaded.total_pages && document.activeElement?.id === LOAD_MORE_ID) {
-      focusField(FOOTER_ID);
-    }
+    if (complete && document.activeElement?.id === LOAD_MORE_ID) focusField(FOOTER_ID);
   }
 
   return (
@@ -51,8 +47,8 @@ export default function CatalogGrid({ products, busy, linkState, nextPage, more,
           </li>
         ))}
       </ul>
-      {/* Mientras llega otra búsqueda no: la lista de abajo ya no es la que se mira. */}
-      {nextPage !== null && !busy && (
+      {/* Mientras llega otra búsqueda no hay: todavía no se sabe si le siguen más. */}
+      {more.available && (
         <div className="mt-8 flex flex-col items-center gap-3">
           {more.error && (
             <p role="alert" className="text-center text-sm text-scaps-text-secondary">
@@ -64,7 +60,7 @@ export default function CatalogGrid({ products, busy, linkState, nextPage, more,
             id={LOAD_MORE_ID}
             type="button"
             aria-disabled={more.loading}
-            onClick={() => void loadNext(nextPage)}
+            onClick={() => void loadNext()}
             className={`${buttonClassName('primary')} w-full gap-2 md:w-auto ${more.loading ? 'cursor-progress' : ''}`}
           >
             {more.loading && <Spinner />}

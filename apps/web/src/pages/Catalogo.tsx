@@ -3,16 +3,13 @@ import { buttonClassName } from '@/components/ui/button';
 import CatalogGrid, { CatalogGridSkeleton } from '@/components/catalog/CatalogGrid';
 import CatalogToolbar from '@/components/catalog/CatalogToolbar';
 import CubeIcon from '@/components/icons/CubeIcon';
-import { useApiQuery } from '@/hooks/useApi';
 import { useCartRefresh } from '@/hooks/cart/useCartRefresh';
-import { mergePages, useLoadMore } from '@/hooks/catalog/useLoadMore';
+import { useCatalog } from '@/hooks/catalog/useCatalog';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import {countPanelFilters, hasActiveFilters, parseCatalogFilters, toApiPath, toSearchParams, withoutFilters, type CatalogFilters} from '@/lib/catalog/catalog-filters';
+import {countPanelFilters, hasActiveFilters, parseCatalogFilters, toSearchParams, withoutFilters, type CatalogFilters} from '@/lib/catalog/catalog-filters';
 import { catalogState } from '@/lib/catalog/catalog-return';
 import { productCount } from '@/lib/format';
 import { focusField } from '@/lib/forms';
-import type { Paginated } from '@/types/pagination';
-import type { ProductCard } from '@/types/product';
 
 // Divisibles por 4, 3 y 2: la última fila queda completa en todos los anchos.
 const PAGE_SIZE = 24;
@@ -30,19 +27,10 @@ export default function Catalogo() {
   // Lo aplicado vive en la URL: Atrás desde una ficha y recargar lo conservan.
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = parseCatalogFilters(searchParams);
-  // keep: al volver de una ficha la grilla está al instante y el navegador restaura el scroll.
-  const { data, error, loading, previousData, reload } = useApiQuery<Paginated<ProductCard>>(toApiPath(filters, PAGE_SIZE), { keep: true });
-  const more = useLoadMore(filters, PAGE_SIZE);
+  const { products, total, loading, error, more, reload } = useCatalog(filters, PAGE_SIZE);
   const filtered = hasActiveFilters(filters);
-  // Mientras llega otra búsqueda se sigue viendo la anterior, en vez de vaciar la pantalla.
-  const shown = data ?? (loading ? previousData : null);
-  // Las tandas de Cargar más solo se suman a la primera de su misma búsqueda.
-  const products = data ? mergePages(data.data, more.items) : (shown?.data ?? []);
-  const meta = (data && more.meta) ?? shown?.meta ?? null;
-  const total = meta?.total ?? 0;
-  const nextPage = meta !== null && meta.page < meta.total_pages ? meta.page + 1 : null;
   const footer = footerText(products.length, total, filtered);
-  const noResults = data !== null && data.data.length === 0;
+  const noResults = !loading && !error && products.length === 0;
   const onlySearch = filters.q !== '' && countPanelFilters(filters) === 0;
   const search = toSearchParams(filters).toString();
   // Los botones de las cards dicen qué hay en el carrito: pudo cambiar en otra pestaña.
@@ -53,15 +41,15 @@ export default function Catalogo() {
     ? 'Cargando productos…'
     : more.loading
       ? 'Cargando más productos…'
-      : more.items.length > 0
+      : products.length > PAGE_SIZE
         ? footer
         : noResults
           ? filtered
             ? 'Sin resultados'
             : 'Todavía no hay productos'
-          : data
-            ? productCount(total)
-            : '';
+          : error
+            ? ''
+            : productCount(total);
 
   usePageTitle(filters.q ? `“${filters.q}” en el catálogo` : 'Catálogo');
 
@@ -113,18 +101,17 @@ export default function Catalogo() {
         {products.length > 0 ? (
           <CatalogGrid
             products={products}
-            busy={data === null}
+            busy={loading}
             linkState={catalogState(search)}
-            nextPage={nextPage}
             more={more}
             footer={footer}
           />
         ) : loading ? (
           <CatalogGridSkeleton />
-        ) : error || !data ? (
+        ) : error ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
             <p role="alert" className="text-sm text-scaps-text-secondary">
-              {error?.message ?? 'No se pudo cargar el catálogo.'}
+              {error.message}
             </p>
             {/* El botón desaparece al reintentar: el foco va al total. */}
             <button
