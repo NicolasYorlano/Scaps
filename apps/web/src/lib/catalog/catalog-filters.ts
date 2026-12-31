@@ -75,10 +75,10 @@ export function toSearchParams(filters: CatalogFilters): URLSearchParams {
   return params;
 }
 
-export function toApiPath(filters: CatalogFilters, limit: number, page = 1): string {
+export function toApiPath(filters: CatalogFilters, limit: number, page: number): string {
   const params = toSearchParams(filters);
   params.set('limit', String(limit));
-  // La primera página va sin `page`: su ruta es la que recuerda `keep`.
+  // La primera va sin `page`: es la que da la API por defecto.
   if (page > 1) params.set('page', String(page));
   return `/products?${params.toString()}`;
 }

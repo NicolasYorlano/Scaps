@@ -99,7 +99,7 @@ export default function AddToCartButton({ product, stock, soldOutId, onStockLear
     timer.current = window.setTimeout(() => setFeedback(null), FEEDBACK_MS);
   }
 
-  // Un 409 o un 404 no recargan la grilla (se perderían las tandas de Cargar más): se piden el
+  // Un 409 o un 404 no recargan la grilla (sería un pedido por cada tanda): se piden el
   // carrito, que pudo cambiar en otra pestaña, y el stock de este producto, que la card aprende.
   // Devuelve si ya no entra ni una más: un 409 también llega cuando se cruzan dos cambios.
   async function learnAfterFailure(status: number): Promise<boolean> {
